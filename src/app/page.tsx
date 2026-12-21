@@ -1,22 +1,17 @@
 import { redirect } from 'next/navigation'
-import {createClient} from '@/lib/supabase/server'
+import { signout } from '@/services/auth-service'
+import {getMyProfile} from '@/services/profile-service'
+
 
 export default async function HomePage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const profile = await getMyProfile()
 
-  if (!user) {
-    redirect('/login')
-  }
+  const name: string = profile.displayName
+  const avatarUrl: string | null = profile.avatarUrl
 
-  const meta = user.user_metadata
-  const name: string = meta.custom_claims?.global_name ?? meta.full_name ?? 'Wastelander'
-  const avatarUrl: string | undefined = meta.avatar_url
-
-  async function signOut() {
+  async function handleSignOut() {
     'use server'
-    const supabase = await createClient()
-    await supabase.auth.signOut()
+    await signout()
     redirect('/login')
   }
 
@@ -38,7 +33,7 @@ export default async function HomePage() {
           You&apos;re logged in. Characters are coming soon.
         </p>
 
-        <form action={signOut}>
+        <form action={handleSignOut}>
           <button
             type="submit"
             className="w-full rounded border border-zinc-700 px-4 py-2 text-zinc-300 hover:border-red-700 hover:text-red-300"
