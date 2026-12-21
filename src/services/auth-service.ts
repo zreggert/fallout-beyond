@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 export async function requireUser(supabase: AppSupabaseClient) {
   const {
     data: { user },
-    error
+    error,
   } = await supabase.auth.getUser()
 
   if (error || !user) {
@@ -17,10 +17,10 @@ export async function requireUser(supabase: AppSupabaseClient) {
 }
 
 export async function signout() {
-    const supabase = await createClient()
-    const { error } = await supabase.auth.signOut()
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signOut()
 
-    if (error) {
-        throw new Error(`Could not sign out: ${error.message}`, { cause: error })
-    }
+  if (error) {
+    throw new Error(`Could not sign out: ${error.message}`, { cause: error })
+  }
 }

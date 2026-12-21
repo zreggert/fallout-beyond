@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "profiles": {
+            "characters": {
+                  Row: {
+                    "created_at": string,"creation_complete": boolean,"creation_step": number,"id": string,"level": number,"name": string,"origin": string | null,"owner_id": string,"sheet": NonNullable<Json>,"updated_at": string,"xp": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"creation_complete"?: boolean,"creation_step"?: number,"id"?: string,"level"?: number,"name": string,"origin"?: string | null,"owner_id": string,"sheet"?: NonNullable<Json>,"updated_at"?: string,"xp"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"creation_complete"?: boolean,"creation_step"?: number,"id"?: string,"level"?: number,"name"?: string,"origin"?: string | null,"owner_id"?: string,"sheet"?: NonNullable<Json>,"updated_at"?: string,"xp"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "characters_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"display_name": string | null,"id": string
                   }

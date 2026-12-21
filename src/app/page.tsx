@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation'
 import { signout } from '@/services/auth-service'
-import {getMyProfile} from '@/services/profile-service'
-
+import { getMyProfile } from '@/services/profile-service'
 
 export default async function HomePage() {
   const profile = await getMyProfile()
