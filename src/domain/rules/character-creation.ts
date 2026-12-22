@@ -27,7 +27,7 @@ export function specialLimits(originId: OriginId, key: SpecialKey): { min: numbe
 export function startingSpecial(originId: OriginId): Special {
   const origin = getOrigin(originId)
   const special = Object.fromEntries(
-    SPECIAL_KEYS.map((key) => [key, CREATION_RULES.specialBase + (origin.specialBonus[key] ?? 0)])
+    SPECIAL_KEYS.map((key) => [key, CREATION_RULES.specialBase + (origin.specialBonus[key] ?? 0)]),
   )
   return characterSheetSchema.shape.special.parse(special)
 }
@@ -63,13 +63,17 @@ export function skillPointsLeft(sheet: CharacterSheet): number {
 export function skillLimits(sheet: CharacterSheet, skill: SkillName): { min: number; max: number } {
   return {
     min: sheet.tags.includes(skill) ? CREATION_RULES.tagBonus : 0,
-    max: CREATION_RULES.creationSkillMax
+    max: CREATION_RULES.creationSkillMax,
   }
 }
 
 // Tag or untag a skill, adjusting its rank by the tag bonus.
 // Returns a new sheet and leaves the original unchanged.
-export function toggleTag(originId: OriginId, sheet: CharacterSheet, skill: SkillName): CharacterSheet {
+export function toggleTag(
+  originId: OriginId,
+  sheet: CharacterSheet,
+  skill: SkillName,
+): CharacterSheet {
   const rank = sheet.skills[skill]
 
   if (sheet.tags.includes(skill)) {
@@ -88,12 +92,19 @@ export function toggleTag(originId: OriginId, sheet: CharacterSheet, skill: Skil
     skills: {
       ...sheet.skills,
       [skill]: Math.min(rank + CREATION_RULES.tagBonus, CREATION_RULES.creationSkillMax),
-    }
+    },
   }
 }
 
 // The wizard's steps, in order. The index is what characters.creation_step stores.
-export const CREATION_STEPS = ['Origin', 'S.P.E.C.I.A.L.', 'Skills', 'Perk', 'Gear', 'Review'] as const
+export const CREATION_STEPS = [
+  'Origin',
+  'S.P.E.C.I.A.L.',
+  'Skills',
+  'Perk',
+  'Gear',
+  'Review',
+] as const
 
 // What the creation rules need to look at: the name and origin columns
 // from the characters table, plus the sheet.
@@ -124,7 +135,8 @@ export function validateStep(step: number, draft: CreationDraft): string | null 
       for (const key of SPECIAL_KEYS) {
         const { min, max } = specialLimits(origin, key)
         const value = sheet.special[key]
-        if (value < min || value > max) return `${SPECIAL_NAMES[key]} must be between ${min} and ${max}`
+        if (value < min || value > max)
+          return `${SPECIAL_NAMES[key]} must be between ${min} and ${max}`
       }
       const left = specialPointsLeft(origin, sheet.special)
       if (left > 0) return `Spend your remaining ${left} S.P.E.C.I.A.L. point(s)`
@@ -146,7 +158,8 @@ export function validateStep(step: number, draft: CreationDraft): string | null 
       return null
     }
     case 3: {
-      if (sheet.perks.length !== CREATION_RULES.startingPerks) return `Choose ${CREATION_RULES.startingPerks} perk`
+      if (sheet.perks.length !== CREATION_RULES.startingPerks)
+        return `Choose ${CREATION_RULES.startingPerks} perk`
       return null
     }
     case 4:
