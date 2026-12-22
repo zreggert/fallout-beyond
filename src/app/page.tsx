@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { signout } from '@/services/auth-service'
 import { getMyProfile } from '@/services/profile-service'
+import Link from 'next/link'
 
 export default async function HomePage() {
   const profile = await getMyProfile()
@@ -28,9 +29,7 @@ export default async function HomePage() {
           />
         )}
         <h1 className="mb-2 text-2xl font-bold text-green-400">Hello, {name}</h1>
-        <p className="mb-6 text-sm text-zinc-400">
-          You&apos;re logged in. Characters are coming soon.
-        </p>
+        <Link href="/characters">My Characters</Link>
 
         <form action={handleSignOut}>
           <button
