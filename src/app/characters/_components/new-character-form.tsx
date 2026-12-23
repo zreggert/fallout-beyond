@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react'
 import { createCharacterAction, type FormState } from '@/app/characters/_actions/character-actions'
-import { buttonVariants } from '@/components/ui/button-variants'
+import { buttonVariants, fieldVariants } from '@/components/ui/variant-styles'
 import { OriginPicker } from './origin-picker'
 
 const initialState: FormState = { error: null }
@@ -16,7 +16,7 @@ export function NewCharacterForm() {
   return (
     <form action={formAction} className="space-y-6">
       <div>
-        <label htmlFor="name" className="mb-1 block text-sm font-semibold text-green-300">
+        <label htmlFor="name" className={fieldVariants.label}>
           Name
         </label>
         <input
@@ -26,7 +26,7 @@ export function NewCharacterForm() {
           onChange={(event) => setName(event.target.value)}
           maxLength={100}
           autoComplete="off"
-          className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-green-600 focus:outline-none"
+          className={fieldVariants.input}
         />
       </div>
       <OriginPicker value={origin} onChange={setOrigin} />

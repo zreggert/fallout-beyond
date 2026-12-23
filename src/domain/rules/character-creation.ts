@@ -160,6 +160,7 @@ export function validateStep(step: number, draft: CreationDraft): string | null 
     case 3: {
       if (sheet.perks.length !== CREATION_RULES.startingPerks)
         return `Choose ${CREATION_RULES.startingPerks} perk`
+      if (sheet.perks.some((perk) => perk.name.trim() === '')) return 'Give your perk a name'
       return null
     }
     case 4:

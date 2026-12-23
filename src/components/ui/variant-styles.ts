@@ -1,4 +1,7 @@
-// Shared Tailwind classes for buttons, so every page uses the same styles.
+// Shared Tailwind classes, so every page uses the same styles.
+// Write class names out in full: Tailwind can't detect names built from pieces.
+
+// Buttons.
 // Usage: <button className={buttonVariants.primary}>
 // Add layout classes alongside when needed: `${buttonVariants.primary} w-full`
 export const buttonVariants = {
@@ -13,3 +16,14 @@ export const buttonVariants = {
 } as const
 
 export type ButtonVariant = keyof typeof buttonVariants
+
+// Form fields.
+// Usage: <label className={fieldVariants.label}> and <input className={fieldVariants.input}>
+// The input style also works on <textarea> and <select>.
+export const fieldVariants = {
+  label: 'mb-1 block text-sm font-semibold text-green-300',
+  input:
+    'w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-green-600 focus:outline-none',
+} as const
+
+export type FieldVariant = keyof typeof fieldVariants

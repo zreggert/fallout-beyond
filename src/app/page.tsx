@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { signout } from '@/services/auth-service'
 import { getMyProfile } from '@/services/profile-service'
 import Link from 'next/link'
-import { buttonVariants } from '@/components/ui/button-variants'
+import { buttonVariants } from '@/components/ui/variant-styles'
 
 export default async function HomePage() {
   const profile = await getMyProfile()

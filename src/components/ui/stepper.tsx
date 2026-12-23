@@ -1,4 +1,4 @@
-import { buttonVariants } from './button-variants'
+import { buttonVariants } from './variant-styles'
 
 type StepperProps = {
   label: string

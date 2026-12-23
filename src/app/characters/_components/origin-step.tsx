@@ -1,4 +1,5 @@
 import { OriginPicker } from '@/app/characters/_components/origin-picker'
+import { fieldVariants } from '@/components/ui/variant-styles'
 
 type OriginStepProps = {
   name: string
@@ -11,7 +12,7 @@ export function OriginStep({ name, origin, savedOrigin, onChange }: OriginStepPr
   return (
     <div className="space-y-6">
       <div>
-        <label htmlFor="name" className="mb-1 block text-sm font-semibold text-green-300">
+        <label htmlFor="name" className={fieldVariants.label}>
           Name
         </label>
         <input
@@ -20,7 +21,7 @@ export function OriginStep({ name, origin, savedOrigin, onChange }: OriginStepPr
           onChange={(event) => onChange({ name: event.target.value })}
           maxLength={100}
           autoComplete="off"
-          className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-green-600 focus:outline-none"
+          className={fieldVariants.input}
         />
       </div>
 

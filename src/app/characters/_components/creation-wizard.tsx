@@ -9,9 +9,10 @@ import {
   type CreationDraft,
 } from '@/domain/rules/character-creation'
 import type { CharacterSheet } from '@/domain/rules/sheet-schema'
-import { buttonVariants } from '@/components/ui/button-variants'
+import { buttonVariants } from '@/components/ui/variant-styles'
 import type { Character } from '@/repositories/character-repository'
 import { OriginStep } from './origin-step'
+import { PerkStep } from './perk-step'
 import { SpecialStep } from './special-step'
 import { SkillsStep } from './skills-step'
 
@@ -63,6 +64,9 @@ export function CreationWizard({ character }: { character: Character }) {
     }
     if (step === 2 && isOriginId(draft.origin)) {
       return <SkillsStep origin={draft.origin} sheet={draft.sheet} onChange={updateSheet} />
+    }
+    if (step === 3) {
+      return <PerkStep perks={draft.sheet.perks} onChange={(perks) => updateSheet({ perks })} />
     }
     return <p className="text-zinc-400">The {CREATION_STEPS[step]} step is coming soon.</p>
   }
