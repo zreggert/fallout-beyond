@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { signout } from '@/services/auth-service'
 import { getMyProfile } from '@/services/profile-service'
 import Link from 'next/link'
-import { buttonVariants } from '@/components/ui/variant-styles'
+import { buttonVariants, headingVariants } from '@/components/ui/variant-styles'
 
 export default async function HomePage() {
   const profile = await getMyProfile()
@@ -29,7 +29,7 @@ export default async function HomePage() {
             className="mx-auto mb-4 rounded-full border-2 border-green-700"
           />
         )}
-        <h1 className="mb-2 text-2xl font-bold text-green-400">Hello, {name}</h1>
+        <h1 className={`${headingVariants.page} mb-2`}>Hello, {name}</h1>
         <Link href="/characters">My Characters</Link>
 
         <form action={handleSignOut}>

@@ -1,18 +1,21 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { saveCreationStepAction } from '../_actions/character-actions'
+import { finishCreationAction, saveCreationStepAction } from '../_actions/character-actions'
 import {
   CREATION_STEPS,
   isOriginId,
+  validateCreation,
   validateStep,
   type CreationDraft,
 } from '@/domain/rules/character-creation'
 import type { CharacterSheet } from '@/domain/rules/sheet-schema'
 import { buttonVariants } from '@/components/ui/variant-styles'
 import type { Character } from '@/repositories/character-repository'
+import { GearStep } from './gear-step'
 import { OriginStep } from './origin-step'
 import { PerkStep } from './perk-step'
+import { ReviewStep } from './review-step'
 import { SpecialStep } from './special-step'
 import { SkillsStep } from './skills-step'
 
@@ -31,6 +34,7 @@ export function CreationWizard({ character }: { character: Character }) {
   // Checked on every render, so the Next button reacts as the player types.
   const problem = validateStep(step, draft)
   const isLastStep = step === CREATION_STEPS.length - 1
+  const creationProblem = isLastStep ? validateCreation(draft) : null
 
   function updateDraft(changes: Partial<CreationDraft>) {
     setDraft((current) => ({ ...current, ...changes }))
@@ -68,6 +72,12 @@ export function CreationWizard({ character }: { character: Character }) {
     if (step === 3) {
       return <PerkStep perks={draft.sheet.perks} onChange={(perks) => updateSheet({ perks })} />
     }
+    if (step === 4) {
+      return <GearStep />
+    }
+    if (step === 5) {
+      return <ReviewStep draft={draft} onGoTo={goTo} />
+    }
     return <p className="text-zinc-400">The {CREATION_STEPS[step]} step is coming soon.</p>
   }
 
@@ -92,6 +102,22 @@ export function CreationWizard({ character }: { character: Character }) {
       setSavedOrigin(saved.origin)
       setReached(saved.creationStep)
       setStep(Math.min(step + 1, saved.creationStep))
+    })
+  }
+
+  // Saves the review step first, so the server finishes exactly what the player
+  // is looking at. Then it re-checks every step and marks the character complete.
+  function handleFinish() {
+    startTransition(async () => {
+      const saved = await saveCreationStepAction({ id: character.id, step, ...draft })
+      if (!saved.ok) {
+        setError(saved.error)
+        return
+      }
+
+      // On success the action redirects to the sheet, so only errors come back.
+      const result = await finishCreationAction(character.id)
+      setError(result.error)
     })
   }
 
@@ -134,7 +160,16 @@ export function CreationWizard({ character }: { character: Character }) {
         >
           Back
         </button>
-        {!isLastStep && (
+        {isLastStep ? (
+          <button
+            type="button"
+            onClick={handleFinish}
+            disabled={creationProblem !== null || isPending}
+            className={buttonVariants.primary}
+          >
+            {isPending ? 'Finishing...' : 'Finish character'}
+          </button>
+        ) : (
           <button
             type="button"
             onClick={handleNext}

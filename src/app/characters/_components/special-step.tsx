@@ -1,5 +1,4 @@
 import { specialLimits, specialPointsLeft } from '@/domain/rules/character-creation'
-import { getDerivedStats } from '@/domain/rules/derived-stats'
 import {
   SPECIAL_KEYS,
   SPECIAL_NAMES,
@@ -8,6 +7,7 @@ import {
 } from '@/domain/rules/reference-data'
 import type { CharacterSheet } from '@/domain/rules/sheet-schema'
 import { Stepper } from '@/components/ui/stepper'
+import { DerivedStatsGrid } from './stat-grids'
 
 type Special = CharacterSheet['special']
 
@@ -19,7 +19,6 @@ type SpecialStepProps = {
 
 export function SpecialStep({ origin, special, onChange }: SpecialStepProps) {
   const pointsLeft = specialPointsLeft(origin, special)
-  const derived = getDerivedStats(special, 1)
 
   function adjust(key: SpecialKey, amount: number) {
     onChange({ ...special, [key]: special[key] + amount })
@@ -66,22 +65,7 @@ export function SpecialStep({ origin, special, onChange }: SpecialStepProps) {
         })}
       </ul>
 
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <DerivedStat label="Max HP" value={derived.maxHP} />
-        <DerivedStat label="Defense" value={derived.defense} />
-        <DerivedStat label="Initiative" value={derived.initiative} />
-        <DerivedStat label="Melee Bonus" value={`+${derived.meleeDamageBonus} CD`} />
-        <DerivedStat label="Carry Weight" value={`${derived.carryWeight} lbs`} />
-      </dl>
-    </div>
-  )
-}
-
-function DerivedStat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="rounded border border-zinc-800 p-2 text-center">
-      <dt className="text-xs text-zinc-500">{label}</dt>
-      <dd className="font-bold text-zinc-100">{value}</dd>
+      <DerivedStatsGrid special={special} level={1} />
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { headingVariants } from '@/components/ui/variant-styles'
 import { NewCharacterForm } from '../_components/new-character-form'
 
 export default function NewCharacterPage() {
@@ -8,7 +9,7 @@ export default function NewCharacterPage() {
         <Link href="/characters" className="text-sm text-zinc-400 hover:text-green-300">
           ← My characters
         </Link>
-        <h1 className="mt-2 mb-6 text-2xl font-bold text-green-400">Create A Character</h1>
+        <h1 className={`${headingVariants.page} mt-2 mb-6`}>Create A Character</h1>
         <NewCharacterForm />
       </div>
     </main>

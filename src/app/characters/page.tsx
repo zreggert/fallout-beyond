@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { headingVariants } from '@/components/ui/variant-styles'
 import { listMyCharacters } from '@/services/character-service'
 import { CharacterList } from './_components/character-list'
 
@@ -9,7 +10,7 @@ export default async function MyCharactersPage() {
     <main className="min-h-screen bg-zinc-950 p-6">
       <div className="mx-auto max-w-2xl">
         <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-green-400">My characters</h1>
+          <h1 className={headingVariants.page}>My characters</h1>
           <Link
             href="/characters/new"
             className="rounded border border-green-700 px-4 py-2 text-sm text-green-300 hover:bg-green-950"

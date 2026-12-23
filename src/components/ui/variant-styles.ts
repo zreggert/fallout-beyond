@@ -27,3 +27,14 @@ export const fieldVariants = {
 } as const
 
 export type FieldVariant = keyof typeof fieldVariants
+
+// Headings.
+// page: the one <h1> at the top of a page. Add its spacing where it's used,
+// since that varies by page: `${headingVariants.page} mb-6`
+// section: small labels above parts of a page, like "Skills" on the review step.
+export const headingVariants = {
+  page: 'text-2xl font-bold text-green-400',
+  section: 'mb-2 text-sm font-semibold tracking-wide text-green-300 uppercase',
+} as const
+
+export type HeadingVariant = keyof typeof headingVariants
