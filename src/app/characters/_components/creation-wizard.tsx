@@ -2,9 +2,18 @@
 
 import { useState, useTransition } from 'react'
 import { saveCreationStepAction } from '../_actions/character-actions'
-import { CREATION_STEPS, validateStep, type CreationDraft } from '@/domain/rules/character-creation'
+import {
+  CREATION_STEPS,
+  isOriginId,
+  validateStep,
+  type CreationDraft,
+} from '@/domain/rules/character-creation'
+import type { CharacterSheet } from '@/domain/rules/sheet-schema'
+import { buttonVariants } from '@/components/ui/button-variants'
 import type { Character } from '@/repositories/character-repository'
 import { OriginStep } from './origin-step'
+import { SpecialStep } from './special-step'
+import { SkillsStep } from './skills-step'
 
 export function CreationWizard({ character }: { character: Character }) {
   const [draft, setDraft] = useState<CreationDraft>({
@@ -25,6 +34,37 @@ export function CreationWizard({ character }: { character: Character }) {
   function updateDraft(changes: Partial<CreationDraft>) {
     setDraft((current) => ({ ...current, ...changes }))
     setError(null)
+  }
+
+  function updateSheet(changes: Partial<CharacterSheet>) {
+    setDraft((current) => ({ ...current, sheet: { ...current.sheet, ...changes } }))
+    setError(null)
+  }
+
+  function renderStep() {
+    if (step === 0) {
+      return (
+        <OriginStep
+          name={draft.name}
+          origin={draft.origin}
+          savedOrigin={savedOrigin}
+          onChange={updateDraft}
+        />
+      )
+    }
+    if (step === 1 && isOriginId(draft.origin)) {
+      return (
+        <SpecialStep
+          origin={draft.origin}
+          special={draft.sheet.special}
+          onChange={(special) => updateSheet({ special })}
+        />
+      )
+    }
+    if (step === 2 && isOriginId(draft.origin)) {
+      return <SkillsStep origin={draft.origin} sheet={draft.sheet} onChange={updateSheet} />
+    }
+    return <p className="text-zinc-400">The {CREATION_STEPS[step]} step is coming soon.</p>
   }
 
   function goTo(target: number) {
@@ -72,18 +112,7 @@ export function CreationWizard({ character }: { character: Character }) {
           </li>
         ))}
       </ol>
-      <div className="rounded-lg border border-green-900 bg-zinc-900 p-6">
-        {step === 0 ? (
-          <OriginStep
-            name={draft.name}
-            origin={draft.origin}
-            savedOrigin={savedOrigin}
-            onChange={updateDraft}
-          />
-        ) : (
-          <p className="text-zinc-400">The {CREATION_STEPS[step]} step is coming soon.</p>
-        )}
-      </div>
+      <div className="rounded-lg border border-green-900 bg-zinc-900 p-6">{renderStep()}</div>
       {error ? (
         <p role="alert" className="mt-4 text-sm text-red-400">
           {error}
@@ -97,7 +126,7 @@ export function CreationWizard({ character }: { character: Character }) {
           type="button"
           onClick={() => goTo(step - 1)}
           disabled={step === 0 || isPending}
-          className="rounded border border-zinc-700 px-4 py-2 text-zinc-300 hover:border-zinc-500 disabled:opacity-40"
+          className={buttonVariants.secondary}
         >
           Back
         </button>
@@ -106,7 +135,7 @@ export function CreationWizard({ character }: { character: Character }) {
             type="button"
             onClick={handleNext}
             disabled={problem !== null || isPending}
-            className="rounded bg-green-700 px-4 py-2 font-semibold text-white hover:bg-green-600 disabled:opacity-60"
+            className={buttonVariants.primary}
           >
             {isPending ? 'Saving...' : 'Next'}
           </button>

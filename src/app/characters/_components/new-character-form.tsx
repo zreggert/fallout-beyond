@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react'
 import { createCharacterAction, type FormState } from '@/app/characters/_actions/character-actions'
-import { ORIGINS } from '@/domain/rules/reference-data'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { OriginPicker } from './origin-picker'
 
 const initialState: FormState = { error: null }
@@ -36,11 +36,7 @@ export function NewCharacterForm() {
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="w-full rounded bg-green-700 px-4 py-2 font-semibold text-white hover:bg-green-600 disabled:opacity-60"
-      >
+      <button type="submit" disabled={isPending} className={`${buttonVariants.primary} w-full`}>
         {isPending ? 'Creating...' : 'Create character'}
       </button>
     </form>

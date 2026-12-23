@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { signout } from '@/services/auth-service'
 import { getMyProfile } from '@/services/profile-service'
 import Link from 'next/link'
+import { buttonVariants } from '@/components/ui/button-variants'
 
 export default async function HomePage() {
   const profile = await getMyProfile()
@@ -32,10 +33,7 @@ export default async function HomePage() {
         <Link href="/characters">My Characters</Link>
 
         <form action={handleSignOut}>
-          <button
-            type="submit"
-            className="w-full rounded border border-zinc-700 px-4 py-2 text-zinc-300 hover:border-red-700 hover:text-red-300"
-          >
+          <button type="submit" className={`${buttonVariants.danger} w-full`}>
             Sign out
           </button>
         </form>
