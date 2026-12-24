@@ -1,5 +1,5 @@
 import { ADVANCEMENT_RULES } from './reference-data'
-import type { CharacterSheet } from './sheet-schema'
+import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 
 type Special = CharacterSheet['special']
 

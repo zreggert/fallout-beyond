@@ -1,13 +1,12 @@
 import { z } from 'zod'
 import {
   ADVANCEMENT_RULES,
-  CREATION_RULES,
   DAMAGE_TYPES,
   LOCATION_NAMES,
   RANGES,
   SKILL_NAMES,
   SPECIAL_KEYS,
-} from './reference-data'
+} from '@/domain/rules/reference-data'
 
 const nonNegativeInt = z.number().int().min(0)
 const shortText = z.string().max(200)
@@ -86,27 +85,3 @@ export type Perk = z.infer<typeof perkSchema>
 export type Weapon = z.infer<typeof weaponSchema>
 export type Armor = z.infer<typeof armorSchema>
 export type Item = z.infer<typeof itemSchema>
-
-// A complete, valid sheet for a brand new draft. Running it through the schema
-// means TypeScript and Zod both confirm it's correct, with no type casts.
-
-export function createEmptySheet(): CharacterSheet {
-  return characterSheetSchema.parse({
-    version: 1,
-    concept: '',
-    trait: '',
-    bonusTags: 0,
-    special: Object.fromEntries(SPECIAL_KEYS.map((key) => [key, CREATION_RULES.specialBase])),
-    tags: [],
-    skills: Object.fromEntries(SKILL_NAMES.map((name) => [name, 0])),
-    perks: [],
-    hpCurrent: 0,
-    rads: 0,
-    luckCurrent: 0,
-    caps: 0,
-    weapons: [],
-    armor: [],
-    items: [],
-    notes: '',
-  })
-}

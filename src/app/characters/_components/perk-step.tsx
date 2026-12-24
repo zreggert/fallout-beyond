@@ -1,4 +1,4 @@
-import type { Perk } from '@/domain/rules/sheet-schema'
+import type { Perk } from '@/domain/schema/sheet.schema'
 import { fieldVariants } from '@/components/ui/variant-styles'
 
 type PerkStepProps = {

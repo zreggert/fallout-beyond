@@ -1,46 +1,20 @@
 import 'server-only'
 import type { AppSupabaseClient } from '@/lib/supabase/server'
-import type { Tables, TablesInsert, TablesUpdate } from '@/lib/supabase/types/database.types'
-import { characterSheetSchema, type CharacterSheet } from '@/domain/rules/sheet-schema'
-
-export type Character = {
-  id: string
-  ownerId: string
-  name: string
-  origin: string | null
-  level: number
-  xp: number
-  creationStep: number
-  creationComplete: boolean
-  sheet: CharacterSheet
-  createdAt: string
-  updatedAt: string
-}
-
-// The list page only needs a few columns, not the whole sheet.
-export type CharacterSummary = Pick<
+import type { TablesInsert, TablesUpdate } from '@/lib/supabase/types/database.types'
+import { characterSheetSchema } from '@/domain/schema/sheet.schema'
+import type {
   Character,
-  'id' | 'name' | 'origin' | 'level' | 'creationComplete' | 'updatedAt'
->
-
-// What the service passes in. Only the fields it's allowed to set.
-export type NewCharacter = Pick<Character, 'ownerId' | 'name' | 'origin' | 'creationStep' | 'sheet'>
-export type CharacterChanges = Partial<
-  Pick<
-    Character,
-    'name' | 'origin' | 'level' | 'xp' | 'creationStep' | 'creationComplete' | 'sheet'
-  >
->
+  CharacterChanges,
+  CharacterEdit,
+  CharacterRow,
+  CharacterSummary,
+  NewCharacter,
+  SummaryRow,
+} from '@/repositories/_types/character-repository.types'
 
 const CHARACTER_COLUMNS =
-  'id, owner_id, name, origin, level, xp, creation_step, creation_complete, sheet, created_at, updated_at'
+  'id, owner_id, name, origin, level, xp, creation_step, creation_complete, sheet, created_at, updated_at, revision'
 const SUMMARY_COLUMNS = 'id, name, origin, level, creation_complete, updated_at'
-
-type CharacterRow = Tables<'characters'>
-type SummaryRow = Pick<
-  CharacterRow,
-  'id' | 'name' | 'origin' | 'level' | 'creation_complete' | 'updated_at'
->
 
 // The sheet column is plain JSON to the database. Checking it with the schema
 // here means the rest of the app can trust it's a valid CharacterSheet.
@@ -62,6 +36,7 @@ function toCharacter(row: CharacterRow): Character {
     sheet: sheet.data,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    revision: row.revision,
   }
 }
 
@@ -164,6 +139,36 @@ export async function updateCharacter(
 
   if (error) {
     throw new Error(`Could not update character ${id}: ${error.message}`, { cause: error })
+  }
+
+  return data ? toCharacter(data) : null
+}
+
+// Saves a play edit and records its event together, in one database call.
+// Returns null if the character changed since expectedRevision (someone else
+// saved first) or this user can't edit it. The service retries on null.
+export async function applyCharacterEdit(
+  supabase: AppSupabaseClient,
+  edit: CharacterEdit,
+): Promise<Character | null> {
+  const { data, error } = await supabase
+    .rpc('apply_character_edit', {
+      p_character_id: edit.id,
+      p_expected_revision: edit.expectedRevision,
+      p_sheet: edit.sheet,
+      p_level: edit.level,
+      p_xp: edit.xp,
+      p_event_type: edit.event.type,
+      p_event_path: edit.event.path,
+      p_old_value: edit.event.oldValue,
+      p_new_value: edit.event.newValue,
+    })
+    .maybeSingle()
+
+  if (error) {
+    throw new Error(`Could not save changes to character ${edit.id}: ${error.message}`, {
+      cause: error,
+    })
   }
 
   return data ? toCharacter(data) : null

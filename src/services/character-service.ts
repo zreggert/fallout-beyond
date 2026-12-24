@@ -9,26 +9,22 @@ import {
   insertCharacter,
   listCharactersByOwner,
   updateCharacter,
-  type Character,
-  type CharacterSummary,
 } from '@/repositories/character-repository'
+import type { Character, CharacterSummary } from '@/repositories/_types/character-repository.types'
+import type { CharacterResult } from '@/services/_types/character-service.types'
 import { requireUser } from '@/services/auth-service'
 import {
   CREATION_STEPS,
   CreationDraft,
+  createEmptySheet,
   isOriginId,
   startingSpecial,
   validateCreation,
   validateStep,
 } from '@/domain/rules/character-creation'
 import { maxHP } from '@/domain/rules/derived-stats'
-import { createEmptySheet } from '@/domain/rules/sheet-schema'
 
 const REVIEW_STEP = CREATION_STEPS.length - 1
-
-// Rule problems the player can fix ("Spend your remaining 2 points") come back
-// as { ok: false }. Anything unexpected, like a database error, is thrown.
-export type CharacterResult = { ok: true; character: Character } | { ok: false; error: string }
 
 // Loads a character the current user owns, or shows the 404 page.
 // A malformed id would make Postgres throw, so it's checked first.
