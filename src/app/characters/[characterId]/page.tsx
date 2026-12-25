@@ -2,10 +2,12 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { headingVariants } from '@/components/ui/variant-styles'
+import { xpForLevel } from '@/domain/rules/advancement'
 import { isOriginId } from '@/domain/rules/character-creation'
 import { maxHP } from '@/domain/rules/derived-stats'
 import { SKILLS, getOrigin } from '@/domain/rules/reference-data'
 import { getMyCharacter } from '@/services/character-service'
+import { NotesEditor } from '../_components/notes-editor'
 import { DerivedStatsGrid, SpecialGrid } from '../_components/stat-grids'
 import { StatusTrackers } from '../_components/status-tracker'
 
@@ -18,6 +20,7 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
 
   const { sheet } = character
   const originName = isOriginId(character.origin) ? getOrigin(character.origin).name : 'No origin'
+  const nextLevelXp = xpForLevel(character.level + 1)
 
   return (
     <main className="min-h-screen bg-zinc-950 p-6">
@@ -27,9 +30,16 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
             ← My characters
           </Link>
           <h1 className={`${headingVariants.page} mt-2`}>{character.name}</h1>
-          <p className="text-sm text-zinc-400">
-            {originName} - Level {character.level} - {character.xp} XP
-          </p>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-zinc-400">
+              {originName} - Level {character.level}
+            </p>
+            <p
+              className={`text-sm ${character.xp >= nextLevelXp ? 'font-semibold text-green-300' : 'text-zinc-400'}`}
+            >
+              XP {character.xp} / {nextLevelXp}
+            </p>
+          </div>
         </div>
 
         <SheetSection title="Status">
@@ -41,6 +51,8 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
             maxLuck={sheet.special.LCK}
             rads={sheet.rads}
             caps={sheet.caps}
+            xp={character.xp}
+            nextLevelXp={nextLevelXp}
           />
         </SheetSection>
         <SheetSection title="S.P.E.C.I.A.L.">
@@ -108,15 +120,11 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
         </SheetSection>
         <SheetSection title="Gear">
           <p className="text-sm text-zinc-500">
-            No gear yet. Adding weapons, armor and items come with sheet editing.
+            No gear yet. Adding weapons, armor and items comes with sheet editing.
           </p>
         </SheetSection>
         <SheetSection title="Notes">
-          {sheet.notes ? (
-            <p className="text-sm whitespace-pre-line text-zinc-300">{sheet.notes}</p>
-          ) : (
-            <p className="text-sm text-zinc-500">No notes yet.</p>
-          )}
+          <NotesEditor characterId={character.id} notes={sheet.notes} />
         </SheetSection>
       </div>
     </main>

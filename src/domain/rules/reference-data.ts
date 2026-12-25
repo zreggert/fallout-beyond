@@ -144,6 +144,13 @@ export const ADVANCEMENT_RULES = {
   perksPerLevel: 1,
 } as const
 
+// Longest text the sheet accepts for notes. The change schema enforces these,
+// and the editors use them for maxLength.
+export const TEXT_LIMITS = {
+  notes: 20000,
+  perkNotes: 5000,
+} as const
+
 // Hit locations and their d20 ranges, for armor.
 export const LOCATIONS = [
   { name: 'Head', roll: '1–2' },

@@ -14,14 +14,16 @@ type StatusTrackersProps = {
   maxLuck: number
   rads: number
   caps: number
+  xp: number
+  nextLevelXp: number
 }
 
-// The Status section of the sheet: HP, Luck, Rads and Caps, each with an
+// The Status section of the sheet: HP, Luck, Rads, Caps and XP, each with an
 // amount box and -/+ buttons. Values come from the page, which re-renders
 // with the saved character after every change.
 export function StatusTrackers(props: StatusTrackersProps) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       <Tracker
         characterId={props.characterId}
         field="hpCurrent"
@@ -38,6 +40,13 @@ export function StatusTrackers(props: StatusTrackersProps) {
       />
       <Tracker characterId={props.characterId} field="rads" label="Rads" value={props.rads} />
       <Tracker characterId={props.characterId} field="caps" label="Caps" value={props.caps} />
+      <Tracker
+        characterId={props.characterId}
+        field="xp"
+        label="XP"
+        value={props.xp}
+        target={props.nextLevelXp}
+      />
     </div>
   )
 }
@@ -47,19 +56,56 @@ type TrackerProps = {
   field: AdjustableField
   label: string
   value: number
+  // A ceiling: "+" is disabled once value reaches it.
   max?: number
+  // A goal to show, like XP for the next level. Doesn't limit the value.
+  target?: number
 }
 
 // One tracker. Type an amount (default 1), then - or + applies it.
-function Tracker({ characterId, field, label, value, max }: TrackerProps) {
+function Tracker({ characterId, field, label, value, max, target }: TrackerProps) {
+  const controls = useTrackerChange(characterId, field)
+  const shownLimit = max ?? target
+
+  return (
+    <div className="rounded border border-zinc-800 p-2 text-center">
+      <p className="text-xs text-zinc-500">{label}</p>
+      <p className={`font-bold text-zinc-100 ${controls.isPending ? 'opacity-50' : ''}`}>
+        {shownLimit === undefined ? value : `${value} / ${shownLimit}`}
+      </p>
+      <div className="mt-2 flex justify-center">
+        <AmountStepper
+          label={label}
+          controls={controls}
+          canDecrease={value > 0}
+          canIncrease={max === undefined || value < max}
+        />
+      </div>
+      {controls.error && (
+        <p role="alert" className="mt-1 text-xs text-red-400">
+          {controls.error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// The state and save logic every tracker shares: the amount being typed, the pending
+// save, and the last error.
+function useTrackerChange(characterId: string, field: AdjustableField) {
   const [amountText, setAmountText] = useState('1')
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
-  // The box holds text so it can be empty while typing; the buttons stay
-  // disabled until it's a whole number of at least 1.
+  // The box holds text so it can be empty while typing; the buttons stay disabled
+  // until it's a whole number of at least 1.
   const amount = Number(amountText)
   const amountIsValid = Number.isInteger(amount) && amount >= 1
+
+  function updateAmount(text: string) {
+    setAmountText(text)
+    setError(null)
+  }
 
   function change(direction: 1 | -1) {
     setError(null)
@@ -72,39 +118,40 @@ function Tracker({ characterId, field, label, value, max }: TrackerProps) {
     })
   }
 
+  return { amountText, amountIsValid, error, isPending, updateAmount, change }
+}
+
+type TrackerControls = ReturnType<typeof useTrackerChange>
+
+type AmountStepperProps = {
+  label: string
+  controls: TrackerControls
+  canDecrease: boolean
+  canIncrease: boolean
+}
+
+// - [amount] + : the Stepper with an amount box in the middle. The caller
+// passes its own limits; this adds "not while saving" and "only a valid amount".
+function AmountStepper({ label, controls, canDecrease, canIncrease }: AmountStepperProps) {
+  const ready = !controls.isPending && controls.amountIsValid
+
   return (
-    <div className="rounded border border-zinc-800 p-2 text-center">
-      <p className="text-xs text-zinc-500">{label}</p>
-      <p className={`font-bold text-zinc-100 ${isPending ? 'opacity-50' : ''}`}>
-        {max === undefined ? value : `${value} / ${max}`}
-      </p>
-      <div className="mt-2 flex justify-center">
-        <Stepper
-          label={label}
-          canDecrease={!isPending && amountIsValid && value > 0}
-          canIncrease={!isPending && amountIsValid && (max === undefined || value < max)}
-          onDecrease={() => change(-1)}
-          onIncrease={() => change(1)}
-        >
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            value={amountText}
-            onChange={(event) => {
-              setAmountText(event.target.value)
-              setError(null)
-            }}
-            aria-label={`${label} amount`}
-            className={fieldVariants.compactInput}
-          />
-        </Stepper>
-      </div>
-      {error && (
-        <p role="alert" className="mt-1 text-xs text-red-400">
-          {error}
-        </p>
-      )}
-    </div>
+    <Stepper
+      label={label}
+      canDecrease={ready && canDecrease}
+      canIncrease={ready && canIncrease}
+      onDecrease={() => controls.change(-1)}
+      onIncrease={() => controls.change(1)}
+    >
+      <input
+        type="number"
+        inputMode="numeric"
+        min={1}
+        value={controls.amountText}
+        onChange={(event) => controls.updateAmount(event.target.value)}
+        aria-label={`${label} amount`}
+        className={fieldVariants.compactInput}
+      />
+    </Stepper>
   )
 }
