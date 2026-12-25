@@ -5,7 +5,7 @@ import {
   type OriginId,
   type SpecialKey,
 } from '@/domain/rules/reference-data'
-import type { CharacterSheet } from '@/domain/rules/sheet-schema'
+import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 import { Stepper } from '@/components/ui/stepper'
 import { DerivedStatsGrid } from './stat-grids'
 

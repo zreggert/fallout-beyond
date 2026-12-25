@@ -1,7 +1,7 @@
 import { StatBox } from '@/components/ui/stat-box'
 import { getDerivedStats } from '@/domain/rules/derived-stats'
 import { SPECIAL_KEYS } from '@/domain/rules/reference-data'
-import type { CharacterSheet } from '@/domain/rules/sheet-schema'
+import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 
 type Special = CharacterSheet['special']
 

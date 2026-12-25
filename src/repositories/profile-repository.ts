@@ -1,14 +1,6 @@
 import 'server-only'
 import type { AppSupabaseClient } from '@/lib/supabase/server'
-import type { Tables } from '@/lib/supabase/types/database.types'
-
-export type Profile = {
-  id: string
-  displayName: string | null
-  avatarUrl: string | null
-}
-
-type ProfileRow = Pick<Tables<'profiles'>, 'id' | 'display_name' | 'avatar_url'>
+import type { Profile, ProfileRow } from '@/repositories/_types/profile-repository.types'
 
 const PROFILE_COLUMNS = 'id, display_name, avatar_url'
 

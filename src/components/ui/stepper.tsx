@@ -1,12 +1,15 @@
+import type { ReactNode } from 'react'
 import { buttonVariants } from './variant-styles'
 
 type StepperProps = {
   label: string
-  value: number
+  value?: number
   canDecrease: boolean
   canIncrease: boolean
   onDecrease: () => void
   onIncrease: () => void
+  // Shown between the buttons in place of the value, e.g. an amount input.
+  children?: ReactNode
 }
 
 // A number with - and + buttons. The caller decides the limits.
@@ -17,6 +20,7 @@ export function Stepper({
   canIncrease,
   onDecrease,
   onIncrease,
+  children,
 }: StepperProps) {
   return (
     <div className="flex items-center gap-3">
@@ -29,7 +33,7 @@ export function Stepper({
       >
         -
       </button>
-      <span className="w-6 text-center text-lg font-bold text-zinc-100">{value}</span>
+      {children ?? <span className="w-6 text-center text-lg font-bold text-zinc-100">{value}</span>}
       <button
         type="button"
         onClick={onIncrease}

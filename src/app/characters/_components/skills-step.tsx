@@ -6,7 +6,7 @@ import {
   toggleTag,
 } from '@/domain/rules/character-creation'
 import { SKILLS, type OriginId, type SkillName } from '@/domain/rules/reference-data'
-import type { CharacterSheet } from '@/domain/rules/sheet-schema'
+import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 import { Stepper } from '@/components/ui/stepper'
 
 type SkillsStepProps = {

@@ -9,9 +9,32 @@ import {
   type SkillName,
   type SpecialKey,
 } from './reference-data'
-import { type CharacterSheet, characterSheetSchema } from './sheet-schema'
+import { type CharacterSheet, characterSheetSchema } from '@/domain/schema/sheet.schema'
 
 type Special = CharacterSheet['special']
+
+// A complete, valid sheet for a brand new draft. Running it through the schema
+// means TypeScript and Zod both confirm it's correct, with no type casts.
+export function createEmptySheet(): CharacterSheet {
+  return characterSheetSchema.parse({
+    version: 1,
+    concept: '',
+    trait: '',
+    bonusTags: 0,
+    special: Object.fromEntries(SPECIAL_KEYS.map((key) => [key, CREATION_RULES.specialBase])),
+    tags: [],
+    skills: Object.fromEntries(SKILL_NAMES.map((name) => [name, 0])),
+    perks: [],
+    hpCurrent: 0,
+    rads: 0,
+    luckCurrent: 0,
+    caps: 0,
+    weapons: [],
+    armor: [],
+    items: [],
+    notes: '',
+  })
+}
 
 // The lowest and highest an attribute can be set to during creation.
 export function specialLimits(originId: OriginId, key: SpecialKey): { min: number; max: number } {

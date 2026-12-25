@@ -1,0 +1,45 @@
+import { z } from 'zod'
+import { armorSchema, itemSchema, weaponSchema } from './sheet.schema'
+
+// The edits a player can make during play. Anything not listed here, like
+// changing S.P.E.C.I.A.L. or level, can't be sent at all. applyChange in
+// sheet-changes.ts carries them out.
+
+export const ADJUSTABLE_FIELDS = ['hpCurrent', 'luckCurrent', 'rads', 'caps', 'xp'] as const
+export type AdjustableField = (typeof ADJUSTABLE_FIELDS)[number]
+
+const amount = z
+  .number()
+  .int()
+  .min(-1_000_000)
+  .max(1_000_000)
+  .refine((value) => value !== 0, 'Amount cannot be 0')
+
+// Add, update, and remove have one option per list, so `entry` is checked
+// with the right schema: a weapon can't be added to the armor list.
+const addEntrySchema = z.discriminatedUnion('list', [
+  z.object({ type: z.literal('addEntry'), list: z.literal('weapons'), entry: weaponSchema }),
+  z.object({ type: z.literal('addEntry'), list: z.literal('armor'), entry: armorSchema }),
+  z.object({ type: z.literal('addEntry'), list: z.literal('items'), entry: itemSchema }),
+])
+
+const updateEntrySchema = z.discriminatedUnion('list', [
+  z.object({ type: z.literal('updateEntry'), list: z.literal('weapons'), entry: weaponSchema }),
+  z.object({ type: z.literal('updateEntry'), list: z.literal('armor'), entry: armorSchema }),
+  z.object({ type: z.literal('updateEntry'), list: z.literal('items'), entry: itemSchema }),
+])
+
+export const sheetChangeSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('adjust'), field: z.enum(ADJUSTABLE_FIELDS), amount }),
+  z.object({ type: z.literal('setNotes'), notes: z.string().max(20000) }),
+  z.object({ type: z.literal('setPerkNotes'), perkId: z.uuid(), notes: z.string().max(5000) }),
+  addEntrySchema,
+  updateEntrySchema,
+  z.object({
+    type: z.literal('removeEntry'),
+    list: z.enum(['weapons', 'armor', 'items']),
+    id: z.uuid(),
+  }),
+])
+
+export type SheetChange = z.infer<typeof sheetChangeSchema>

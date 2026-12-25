@@ -1,0 +1,197 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createEmptySheet } from './character-creation'
+import type { Item, Weapon } from '@/domain/schema/sheet.schema'
+import { applyChange, type CharacterState } from './sheet-changes'
+import { sheetChangeSchema } from '@/domain/schema/sheet-changes.schema'
+
+// A level 1 character with END 6 and LCK 6, so max HP is 12 and max Luck is 6.
+function makeState(): CharacterState {
+  const sheet = createEmptySheet()
+  return {
+    level: 1,
+    xp: 0,
+    sheet: {
+      ...sheet,
+      special: { ...sheet.special, END: 6, LCK: 6 },
+      hpCurrent: 12,
+      luckCurrent: 6,
+      caps: 50,
+    },
+  }
+}
+
+function makeItem(overrides: Partial<Item> = {}): Item {
+  return {
+    id: crypto.randomUUID(),
+    name: 'Stimpak',
+    quantity: 2,
+    weight: 0,
+    notes: '',
+    ...overrides,
+  }
+}
+
+let state: CharacterState
+beforeEach(() => {
+  state = makeState()
+})
+
+describe('adjust', () => {
+  it('takes damage and records old and new HP', () => {
+    const result = applyChange(state, { type: 'adjust', field: 'hpCurrent', amount: -3 })
+
+    expect(result).toEqual({
+      ok: true,
+      state: { ...state, sheet: { ...state.sheet, hpCurrent: 9 } },
+      event: { type: 'adjust', path: 'hpCurrent', oldValue: 12, newValue: 9 },
+    })
+  })
+
+  it('stops HP at 0 instead of going negative', () => {
+    const result = applyChange(state, { type: 'adjust', field: 'hpCurrent', amount: -50 })
+    expect(result.ok && result.state.sheet.hpCurrent).toBe(0)
+  })
+
+  it('caps healing at max HP', () => {
+    const hurt = { ...state, sheet: { ...state.sheet, hpCurrent: 10 } }
+    const result = applyChange(hurt, { type: 'adjust', field: 'hpCurrent', amount: 5 })
+    expect(result.ok && result.state.sheet.hpCurrent).toBe(12)
+  })
+
+  it('refuses a change that does nothing', () => {
+    const result = applyChange(state, { type: 'adjust', field: 'hpCurrent', amount: 1 })
+    expect(result).toEqual({ ok: false, error: "HP can't go any higher" })
+  })
+
+  it('refuses to spend Luck you do not have', () => {
+    const result = applyChange(state, { type: 'adjust', field: 'luckCurrent', amount: -7 })
+    expect(result).toEqual({ ok: false, error: 'Not enough Luck points' })
+  })
+
+  it('refuses to spend caps you do not have', () => {
+    const result = applyChange(state, { type: 'adjust', field: 'caps', amount: -51 })
+    expect(result).toEqual({ ok: false, error: 'Not enough Caps' })
+  })
+
+  it('adds XP to the xp column, not the sheet', () => {
+    const result = applyChange(state, { type: 'adjust', field: 'xp', amount: 150 })
+    expect(result.ok && result.state.xp).toBe(150)
+    expect(result.ok && result.event.path).toBe('xp')
+  })
+
+  it('does not modify the state it was given', () => {
+    const before = structuredClone(state)
+    applyChange(state, { type: 'adjust', field: 'hpCurrent', amount: -3 })
+    expect(state).toEqual(before)
+  })
+})
+
+describe('notes', () => {
+  it('replaces the notes', () => {
+    const result = applyChange(state, { type: 'setNotes', notes: 'Owes Moira 20 caps' })
+    expect(result.ok && result.state.sheet.notes).toBe('Owes Moira 20 caps')
+    expect(result.ok && result.event).toEqual({
+      type: 'setNotes',
+      path: 'notes',
+      oldValue: '',
+      newValue: 'Owes Moira 20 caps',
+    })
+  })
+
+  it('updates the notes on one perk', () => {
+    const perkId = crypto.randomUUID()
+    const withPerk = {
+      ...state,
+      sheet: {
+        ...state.sheet,
+        perks: [{ id: perkId, name: 'Toughness', rank: 1, notes: '', levelTaken: 1 }],
+      },
+    }
+    const result = applyChange(withPerk, { type: 'setPerkNotes', perkId, notes: '+1 DR' })
+    expect(result.ok && result.state.sheet.perks[0].notes).toBe('+1 DR')
+    expect(result.ok && result.event.path).toBe(`perks.${perkId}.notes`)
+  })
+})
+
+describe('list entries', () => {
+  it('adds, updates and removes an item', () => {
+    const item = makeItem()
+
+    const added = applyChange(state, { type: 'addEntry', list: 'items', entry: item })
+    expect(added.ok && added.state.sheet.items).toEqual([item])
+    if (!added.ok) return
+
+    const used = { ...item, quantity: 1 }
+    const updated = applyChange(added.state, { type: 'updateEntry', list: 'items', entry: used })
+    expect(updated.ok && updated.state.sheet.items).toEqual([used])
+    expect(updated.ok && updated.event).toMatchObject({ oldValue: item, newValue: used })
+    if (!updated.ok) return
+
+    const removed = applyChange(updated.state, { type: 'removeEntry', list: 'items', id: item.id })
+    expect(removed.ok && removed.state.sheet.items).toEqual([])
+    expect(removed.ok && removed.event).toMatchObject({ oldValue: used, newValue: null })
+  })
+
+  it('refuses to add the same entry twice', () => {
+    const item = makeItem()
+    const once = applyChange(state, { type: 'addEntry', list: 'items', entry: item })
+    if (!once.ok) throw new Error('first add failed')
+    const twice = applyChange(once.state, { type: 'addEntry', list: 'items', entry: item })
+    expect(twice).toEqual({ ok: false, error: 'That entry is already on the sheet' })
+  })
+
+  it('refuses to update or remove an entry that is not there', () => {
+    const item = makeItem()
+    expect(applyChange(state, { type: 'updateEntry', list: 'items', entry: item }).ok).toBe(false)
+    expect(applyChange(state, { type: 'removeEntry', list: 'items', id: item.id }).ok).toBe(false)
+  })
+})
+
+describe('sheetChangeSchema', () => {
+  const weapon: Weapon = {
+    id: crypto.randomUUID(),
+    name: '10mm Pistol',
+    skill: 'Small Guns',
+    damage: 4,
+    damageType: 'Physical',
+    effects: '',
+    fireRate: 2,
+    range: 'Close',
+    qualities: 'Close Quarters, Reliable',
+    ammo: '10mm',
+    weight: 4,
+  }
+
+  it('accepts a valid change', () => {
+    expect(
+      sheetChangeSchema.safeParse({ type: 'addEntry', list: 'weapons', entry: weapon }).success,
+    ).toBe(true)
+  })
+
+  it('rejects a weapon added to the armor list', () => {
+    expect(
+      sheetChangeSchema.safeParse({ type: 'addEntry', list: 'armor', entry: weapon }).success,
+    ).toBe(false)
+  })
+
+  it('rejects adjusting a field players cannot edit', () => {
+    expect(sheetChangeSchema.safeParse({ type: 'adjust', field: 'level', amount: 1 }).success).toBe(
+      false,
+    )
+  })
+
+  it('rejects an amount of 0 or a fraction', () => {
+    expect(sheetChangeSchema.safeParse({ type: 'adjust', field: 'caps', amount: 0 }).success).toBe(
+      false,
+    )
+    expect(
+      sheetChangeSchema.safeParse({ type: 'adjust', field: 'caps', amount: 1.5 }).success,
+    ).toBe(false)
+  })
+
+  it('rejects unknown change types', () => {
+    expect(sheetChangeSchema.safeParse({ type: 'setSpecial', key: 'STR', value: 10 }).success).toBe(
+      false,
+    )
+  })
+})

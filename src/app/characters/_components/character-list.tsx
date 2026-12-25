@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { isOriginId } from '@/domain/rules/character-creation'
 import { getOrigin } from '@/domain/rules/reference-data'
-import type { CharacterSummary } from '@/repositories/character-repository'
+import type { CharacterSummary } from '@/repositories/_types/character-repository.types'
 
 function originName(origin: string | null): string {
   return isOriginId(origin) ? getOrigin(origin).name : 'No origin'

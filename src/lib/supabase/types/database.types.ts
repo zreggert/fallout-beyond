@@ -23,16 +23,42 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "characters": {
+            "character_events": {
                   Row: {
-                    "created_at": string,"creation_complete": boolean,"creation_step": number,"id": string,"level": number,"name": string,"origin": string | null,"owner_id": string,"sheet": NonNullable<Json>,"updated_at": string,"xp": number
+                    "actor_id": string | null,"character_id": string,"created_at": string,"id": string,"new_value": Json | null,"old_value": Json | null,"path": string,"type": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"creation_complete"?: boolean,"creation_step"?: number,"id"?: string,"level"?: number,"name": string,"origin"?: string | null,"owner_id": string,"sheet"?: NonNullable<Json>,"updated_at"?: string,"xp"?: number
+                    "actor_id"?: string | null,"character_id": string,"created_at"?: string,"id"?: string,"new_value"?: Json | null,"old_value"?: Json | null,"path": string,"type": string
                   }
                   Update: {
-                    "created_at"?: string,"creation_complete"?: boolean,"creation_step"?: number,"id"?: string,"level"?: number,"name"?: string,"origin"?: string | null,"owner_id"?: string,"sheet"?: NonNullable<Json>,"updated_at"?: string,"xp"?: number
+                    "actor_id"?: string | null,"character_id"?: string,"created_at"?: string,"id"?: string,"new_value"?: Json | null,"old_value"?: Json | null,"path"?: string,"type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "character_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "character_events_character_id_fkey"
+      columns: ["character_id"]
+isOneToOne: false
+      referencedRelation: "characters"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"characters": {
+                  Row: {
+                    "created_at": string,"creation_complete": boolean,"creation_step": number,"id": string,"level": number,"name": string,"origin": string | null,"owner_id": string,"revision": number,"sheet": NonNullable<Json>,"updated_at": string,"xp": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"creation_complete"?: boolean,"creation_step"?: number,"id"?: string,"level"?: number,"name": string,"origin"?: string | null,"owner_id": string,"revision"?: number,"sheet"?: NonNullable<Json>,"updated_at"?: string,"xp"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"creation_complete"?: boolean,"creation_step"?: number,"id"?: string,"level"?: number,"name"?: string,"origin"?: string | null,"owner_id"?: string,"revision"?: number,"sheet"?: NonNullable<Json>,"updated_at"?: string,"xp"?: number
                   }
                   Relationships: [
                     {
@@ -63,7 +89,27 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "apply_character_edit":
+{ Args: { "p_character_id": string,"p_event_path": string,"p_event_type": string,"p_expected_revision": number,"p_level": number,"p_new_value": Json,"p_old_value": Json,"p_sheet": Json,"p_xp": number }; Returns: {
+              "created_at": string,
+"creation_complete": boolean,
+"creation_step": number,
+"id": string,
+"level": number,
+"name": string,
+"origin": string | null,
+"owner_id": string,
+"revision": number,
+"sheet": NonNullable<Json>,
+"updated_at": string,
+"xp": number
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "characters"
+        isOneToOne: false
+        isSetofReturn: true
+      } }
           }
           Enums: {
             [_ in never]: never

@@ -2,40 +2,25 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { z } from 'zod'
-import { CREATION_STEPS } from '@/domain/rules/character-creation'
-import { characterSheetSchema } from '@/domain/rules/sheet-schema'
+import type { z } from 'zod'
 import {
+  changeMyCharacter,
   createDraft,
   deleteMyCharacter,
   finishCreation,
   saveCreationStep,
-  type CharacterResult,
 } from '@/services/character-service'
+import type { CharacterResult } from '@/services/_types/character-service.types'
+import {
+  changeCharacterSchema,
+  newCharacterSchema,
+  saveStepSchema,
+  type ChangeCharacterInput,
+  type SaveStepInput,
+} from './schema/character-actions.schema'
 
 // What forms using useActionState get back. null means no error to show.
 export type FormState = { error: string | null }
-
-// Anything sent to a Server Action comes from the browser and could be anything,
-// whatever the TypeScript types say. These schemas check it before the service sees it.
-const newCharacterSchema = z.object({
-  name: z.string().trim().min(1, 'Give your character a name').max(100),
-  origin: z.string().min(1, 'Choose an origin'),
-})
-
-const saveStepSchema = z.object({
-  id: z.uuid(),
-  step: z
-    .number()
-    .int()
-    .min(0)
-    .max(CREATION_STEPS.length - 1),
-  name: z.string().max(100),
-  origin: z.string().nullable(),
-  sheet: characterSheetSchema,
-})
-
-export type SaveStepInput = z.input<typeof saveStepSchema>
 
 function firstError(error: z.ZodError): string {
   const issue = error.issues[0]
@@ -87,4 +72,16 @@ export async function deleteCharacterAction(id: string): Promise<void> {
 
   revalidatePath('/characters')
   redirect('/characters')
+}
+
+// Play edits from the character sheet: tracker buttons, notes, gear.
+// Call it with useTransition, e.g.
+// changeCharacterAction({ id, change: { type: 'adjust', field: 'hpCurrent', amount: -3 } })
+export async function changeCharacterAction(input: ChangeCharacterInput): Promise<CharacterResult> {
+  const parsed = changeCharacterSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) }
+
+  const result = await changeMyCharacter(parsed.data.id, parsed.data.change)
+  if (result.ok) revalidatePath(`/characters/${parsed.data.id}`)
+  return result
 }

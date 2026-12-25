@@ -9,9 +9,9 @@ import {
   validateStep,
   type CreationDraft,
 } from '@/domain/rules/character-creation'
-import type { CharacterSheet } from '@/domain/rules/sheet-schema'
+import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 import { buttonVariants } from '@/components/ui/variant-styles'
-import type { Character } from '@/repositories/character-repository'
+import type { Character } from '@/repositories/_types/character-repository.types'
 import { GearStep } from './gear-step'
 import { OriginStep } from './origin-step'
 import { PerkStep } from './perk-step'

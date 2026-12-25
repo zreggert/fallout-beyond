@@ -4,31 +4,33 @@ import { z } from 'zod'
 import type { AppSupabaseClient } from '@/lib/supabase/server'
 import { createClient } from '@/lib/supabase/server'
 import {
+  applyCharacterEdit,
   deleteCharacter,
   findCharacterById,
   insertCharacter,
   listCharactersByOwner,
   updateCharacter,
-  type Character,
-  type CharacterSummary,
 } from '@/repositories/character-repository'
+import type { Character, CharacterSummary } from '@/repositories/_types/character-repository.types'
+import type { CharacterResult } from '@/services/_types/character-service.types'
 import { requireUser } from '@/services/auth-service'
 import {
   CREATION_STEPS,
   CreationDraft,
+  createEmptySheet,
   isOriginId,
   startingSpecial,
   validateCreation,
   validateStep,
 } from '@/domain/rules/character-creation'
 import { maxHP } from '@/domain/rules/derived-stats'
-import { createEmptySheet } from '@/domain/rules/sheet-schema'
+import { applyChange } from '@/domain/rules/sheet-changes'
+import type { SheetChange } from '@/domain/schema/sheet-changes.schema'
 
 const REVIEW_STEP = CREATION_STEPS.length - 1
 
-// Rule problems the player can fix ("Spend your remaining 2 points") come back
-// as { ok: false }. Anything unexpected, like a database error, is thrown.
-export type CharacterResult = { ok: true; character: Character } | { ok: false; error: string }
+// One try, plus one retry if someone else saved in between.
+const SAVE_ATTEMPTS = 2
 
 // Loads a character the current user owns, or shows the 404 page.
 // A malformed id would make Postgres throw, so it's checked first.
@@ -146,6 +148,37 @@ export async function finishCreation(id: string): Promise<CharacterResult> {
   if (!updated) notFound()
 
   return { ok: true, character: updated }
+}
+
+// Applies one play edit (damage, spending Luck, notes, gear) to the latest saved
+// character. If someone else saved in between, it reloads and applies the
+// change again on top of their edit, so neither edit is lost.
+export async function changeMyCharacter(id: string, change: SheetChange): Promise<CharacterResult> {
+  const supabase = await createClient()
+  const user = await requireUser(supabase)
+
+  for (let attempt = 1; attempt <= SAVE_ATTEMPTS; attempt++) {
+    const character = await loadOwnCharacter(supabase, user.id, id)
+    if (!character.creationComplete) {
+      return { ok: false, error: 'Finish creating this character first' }
+    }
+
+    const result = applyChange(
+      { level: character.level, xp: character.xp, sheet: character.sheet },
+      change,
+    )
+    if (!result.ok) return result
+
+    const saved = await applyCharacterEdit(supabase, {
+      id,
+      expectedRevision: character.revision,
+      ...result.state,
+      event: result.event,
+    })
+    if (saved) return { ok: true, character: saved }
+  }
+
+  return { ok: false, error: 'This character was changed by someone else. Try again.' }
 }
 
 export async function deleteMyCharacter(id: string): Promise<void> {
