@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { StatBox } from '@/components/ui/stat-box'
 import { headingVariants } from '@/components/ui/variant-styles'
 import { isOriginId } from '@/domain/rules/character-creation'
 import { maxHP } from '@/domain/rules/derived-stats'
 import { SKILLS, getOrigin } from '@/domain/rules/reference-data'
 import { getMyCharacter } from '@/services/character-service'
 import { DerivedStatsGrid, SpecialGrid } from '../_components/stat-grids'
+import { StatusTrackers } from '../_components/status-tracker'
 
 export default async function CharacterSheetPage(props: PageProps<'/characters/[characterId]'>) {
   const { characterId } = await props.params
@@ -33,15 +33,15 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
         </div>
 
         <SheetSection title="Status">
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <StatBox
-              label="HP"
-              value={`${sheet.hpCurrent} / ${maxHP(sheet.special, character.level)}`}
-            />
-            <StatBox label="Luck Points" value={`${sheet.luckCurrent} / ${sheet.special.LCK}`} />
-            <StatBox label="Rads" value={sheet.rads} />
-            <StatBox label="Caps" value={sheet.caps} />
-          </dl>
+          <StatusTrackers
+            characterId={character.id}
+            hpCurrent={sheet.hpCurrent}
+            maxHp={maxHP(sheet.special, character.level)}
+            luckCurrent={sheet.luckCurrent}
+            maxLuck={sheet.special.LCK}
+            rads={sheet.rads}
+            caps={sheet.caps}
+          />
         </SheetSection>
         <SheetSection title="S.P.E.C.I.A.L.">
           <SpecialGrid special={sheet.special} />
@@ -108,7 +108,7 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
         </SheetSection>
         <SheetSection title="Gear">
           <p className="text-sm text-zinc-500">
-            No grear yet. Adding weapons, armor and items come with sheet editing.
+            No gear yet. Adding weapons, armor and items come with sheet editing.
           </p>
         </SheetSection>
         <SheetSection title="Notes">

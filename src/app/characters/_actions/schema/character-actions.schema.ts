@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { CREATION_STEPS } from '@/domain/rules/character-creation'
 import { characterSheetSchema } from '@/domain/schema/sheet.schema'
+import { sheetChangeSchema } from '@/domain/schema/sheet-changes.schema'
 
 // Anything sent to a Server Action comes from the browser and could be anything,
 // whatever the TypeScript types say. These schemas check it before the service sees it.
@@ -22,3 +23,10 @@ export const saveStepSchema = z.object({
 })
 
 export type SaveStepInput = z.input<typeof saveStepSchema>
+
+export const changeCharacterSchema = z.object({
+  id: z.uuid(),
+  change: sheetChangeSchema,
+})
+
+export type ChangeCharacterInput = z.input<typeof changeCharacterSchema>

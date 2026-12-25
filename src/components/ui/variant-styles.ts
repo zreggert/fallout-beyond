@@ -24,6 +24,8 @@ export const fieldVariants = {
   label: 'mb-1 block text-sm font-semibold text-green-300',
   input:
     'w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-green-600 focus:outline-none',
+  compactInput:
+    'h-8 w-16 rounded border border-zinc-700 bg-zinc-950 px-1 text-center text-zinc-100 focus:border-green-600 focus:outline-none',
 } as const
 
 export type FieldVariant = keyof typeof fieldVariants

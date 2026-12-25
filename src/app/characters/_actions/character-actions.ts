@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { z } from 'zod'
 import {
+  changeMyCharacter,
   createDraft,
   deleteMyCharacter,
   finishCreation,
@@ -11,8 +12,10 @@ import {
 } from '@/services/character-service'
 import type { CharacterResult } from '@/services/_types/character-service.types'
 import {
+  changeCharacterSchema,
   newCharacterSchema,
   saveStepSchema,
+  type ChangeCharacterInput,
   type SaveStepInput,
 } from './schema/character-actions.schema'
 
@@ -69,4 +72,16 @@ export async function deleteCharacterAction(id: string): Promise<void> {
 
   revalidatePath('/characters')
   redirect('/characters')
+}
+
+// Play edits from the character sheet: tracker buttons, notes, gear.
+// Call it with useTransition, e.g.
+// changeCharacterAction({ id, change: { type: 'adjust', field: 'hpCurrent', amount: -3 } })
+export async function changeCharacterAction(input: ChangeCharacterInput): Promise<CharacterResult> {
+  const parsed = changeCharacterSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) }
+
+  const result = await changeMyCharacter(parsed.data.id, parsed.data.change)
+  if (result.ok) revalidatePath(`/characters/${parsed.data.id}`)
+  return result
 }
