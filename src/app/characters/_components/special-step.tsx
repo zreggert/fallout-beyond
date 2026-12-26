@@ -13,12 +13,14 @@ type Special = CharacterSheet['special']
 
 type SpecialStepProps = {
   origin: OriginId
-  special: Special
+  // The whole sheet, because trait choices (like Gifted) change the limits.
+  sheet: CharacterSheet
   onChange: (special: Special) => void
 }
 
-export function SpecialStep({ origin, special, onChange }: SpecialStepProps) {
-  const pointsLeft = specialPointsLeft(origin, special)
+export function SpecialStep({ origin, sheet, onChange }: SpecialStepProps) {
+  const { special } = sheet
+  const pointsLeft = specialPointsLeft(origin, sheet)
 
   function adjust(key: SpecialKey, amount: number) {
     onChange({ ...special, [key]: special[key] + amount })
@@ -41,7 +43,7 @@ export function SpecialStep({ origin, special, onChange }: SpecialStepProps) {
       </div>
       <ul className="divide-y divide-zinc-800">
         {SPECIAL_KEYS.map((key) => {
-          const { min, max } = specialLimits(origin, key)
+          const { min, max } = specialLimits(origin, sheet, key)
           const value = special[key]
 
           return (

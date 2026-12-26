@@ -61,7 +61,7 @@ export function CreationWizard({ character }: { character: Character }) {
       return (
         <SpecialStep
           origin={draft.origin}
-          special={draft.sheet.special}
+          sheet={draft.sheet}
           onChange={(special) => updateSheet({ special })}
         />
       )

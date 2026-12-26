@@ -216,6 +216,45 @@ export type CombinedTraitEffects = {
   locationNames: Record<LocationName, string>
 }
 
+// Checks the Origin step's choices: the right number of traits from the
+// origin's list, two different attributes for Gifted, and the right number of
+// arm attachments. Returns what's missing, or null.
+export function validateTraitChoices(originId: OriginId, sheet: CharacterSheet): string | null {
+  const rule = ORIGIN_TRAITS[originId]
+  const ids = sheet.traitChoices.map((choice) => choice.id)
+
+  if ('fixed' in rule) {
+    if (ids.length > 0) return 'This origin has no traits to choose'
+  } else {
+    if (new Set(ids).size !== ids.length) return 'Each trait can only be chosen once'
+    if (ids.some((id) => !rule.from.includes(id))) return "Choose traits from your origin's list"
+    const fewest = rule.perkInstead ? rule.choose - 1 : rule.choose
+    if (ids.length < fewest || ids.length > rule.choose) {
+      return rule.perkInstead
+        ? `Choose ${rule.choose} traits, or ${fewest} and an extra perk`
+        : `Choose ${rule.choose} trait${rule.choose === 1 ? '' : 's'}`
+    }
+  }
+
+  for (const trait of characterTraits(originId, sheet)) {
+    const effects: TraitEffects = trait.effects
+    if (!effects.pickedAttributes) continue
+    const attributes = sheet.traitChoices.find((choice) => choice.id === trait.id)?.attributes ?? []
+    if (new Set(attributes).size !== effects.pickedAttributes) {
+      return `Pick ${effects.pickedAttributes} different attributes for ${trait.name}`
+    }
+  }
+
+  const { armAttachments } = traitEffects(originId, sheet)
+  if (sheet.armAttachments.length !== armAttachments) {
+    return armAttachments === 0
+      ? 'Only Mister Handy has arm attachments'
+      : `Choose ${armAttachments} arm attachments`
+  }
+
+  return null
+}
+
 export function traitEffects(originId: OriginId, sheet: CharacterSheet): CombinedTraitEffects {
   const traits = characterTraits(originId, sheet)
   const combined: CombinedTraitEffects = {

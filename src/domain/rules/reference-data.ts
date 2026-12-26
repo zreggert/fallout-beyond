@@ -33,21 +33,12 @@ export const SPECIAL_NAMES = {
   LCK: 'Luck',
 } as const satisfies Record<SpecialKey, string>
 
-/*
- * Origins. Summaries are short descriptions written for this app, not book text.
- *   specialBonus – added to an attribute's starting value
- *   specialMax   – replaces the normal maximum for an attribute
- *   bonusTags    – extra tag skills beyond the normal count
- * Only Super Mutant has mechanical values filled in. Check every origin
- * against the rulebook and fill in the rest.
- */
+// Origins. Summaries are short descriptions written for this app, not book
+// text. What each origin changes comes from its traits, in traits.ts.
 export type OriginDefinition = {
   id: string
   name: string
   summary: string
-  specialBonus: Partial<Record<SpecialKey, number>>
-  specialMax: Partial<Record<SpecialKey, number>>
-  bonusTags: number
 }
 
 export const ORIGINS = [
@@ -56,59 +47,38 @@ export const ORIGINS = [
     name: 'Brotherhood Initiate',
     summary:
       'A recruit of the Brotherhood of Steel, bound by its chain of command and its mission to secure technology.',
-    specialBonus: {},
-    specialMax: {},
-    bonusTags: 0,
   },
   {
     id: 'ghoul',
     name: 'Ghoul',
     summary:
       'Radiation has kept you alive far longer than nature intended, at the cost of your looks.',
-    specialBonus: {},
-    specialMax: {},
-    bonusTags: 0,
   },
   {
     id: 'super-mutant',
     name: 'Super Mutant',
     summary:
       'Remade by the Forced Evolutionary Virus: huge, tough and strong, but limited in intellect and charm.',
-    specialBonus: { STR: 2, END: 2 },
-    specialMax: { STR: 12, END: 12, INT: 6, CHA: 6 },
-    bonusTags: 0,
   },
   {
     id: 'mister-handy',
     name: 'Mister Handy',
     summary: 'A multi-armed robot assistant, built to serve but now making your own way.',
-    specialBonus: {},
-    specialMax: {},
-    bonusTags: 0,
   },
   {
     id: 'survivor',
     name: 'Survivor',
     summary: 'Born and raised in the Wasteland, hardened by it.',
-    specialBonus: {},
-    specialMax: {},
-    bonusTags: 0,
   },
   {
     id: 'vault-dweller',
     name: 'Vault Dweller',
     summary: 'Raised in a Vault-Tec vault and now facing the world outside.',
-    specialBonus: {},
-    specialMax: {},
-    bonusTags: 0,
   },
   {
     id: 'custom',
     name: 'Other / Custom',
     summary: 'An origin from a supplement or your GM.',
-    specialBonus: {},
-    specialMax: {},
-    bonusTags: 0,
   },
 ] as const satisfies readonly OriginDefinition[]
 
@@ -126,10 +96,10 @@ export function getOrigin(id: OriginId): OriginDefinition {
  * 2d20 rules, not the book: CHECK THEM AGAINST YOUR RULEBOOK.
  */
 export const CREATION_RULES = {
-  specialBase: 5, // every attribute starts here (plus origin bonus)
+  specialBase: 5, // every attribute starts here (plus trait bonuses)
   specialExtra: 5, // points to spend on top
-  specialMin: 4, // lowest an attribute may go (plus origin bonus)
-  specialMax: 10, // normal maximum, unless the origin overrides it
+  specialMin: 4, // lowest an attribute may go (plus trait bonuses)
+  specialMax: 10, // normal maximum, unless a trait overrides it
   tagCount: 3, // tag skills chosen at creation
   tagBonus: 2, // free ranks each tag skill gets
   skillPointsBase: 9, // skill ranks to spend = skillPointsBase + INT
