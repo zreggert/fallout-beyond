@@ -1,4 +1,5 @@
 import { specialLimits, specialPointsLeft } from '@/domain/rules/character-creation'
+import { traitEffects } from '@/domain/rules/traits'
 import {
   SPECIAL_KEYS,
   SPECIAL_NAMES,
@@ -67,7 +68,7 @@ export function SpecialStep({ origin, sheet, onChange }: SpecialStepProps) {
         })}
       </ul>
 
-      <DerivedStatsGrid special={special} level={1} />
+      <DerivedStatsGrid special={special} level={1} traits={traitEffects(origin, sheet)} />
     </div>
   )
 }

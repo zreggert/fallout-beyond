@@ -74,6 +74,8 @@ type SelectFieldProps<T extends string> = {
   // When set, adds a first option with this text and the value '', for
   // fields that can be left empty, like a weapon with no skill.
   emptyLabel?: string
+  // Text to show instead of an option's value, like "Optics" for Head.
+  labels?: Partial<Record<T, string>>
 }
 
 export function SelectField<T extends string>({
@@ -82,6 +84,7 @@ export function SelectField<T extends string>({
   onChange,
   options,
   emptyLabel,
+  labels,
 }: SelectFieldProps<T>) {
   const id = useId()
 
@@ -101,7 +104,7 @@ export function SelectField<T extends string>({
         {emptyLabel !== undefined && <option value="">{emptyLabel}</option>}
         {options.map((option) => (
           <option key={option} value={option}>
-            {option}
+            {labels?.[option] ?? option}
           </option>
         ))}
       </select>

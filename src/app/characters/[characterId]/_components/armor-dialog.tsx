@@ -4,7 +4,7 @@ import { useState, type SubmitEvent } from 'react'
 import { Dialog } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { CheckboxField, NumberField, SelectField, TextField } from '@/components/ui/form-fields'
-import { ARMOR_LOCATIONS } from '@/domain/rules/reference-data'
+import { ARMOR_LOCATIONS, type LocationName } from '@/domain/rules/reference-data'
 import type { Armor } from '@/domain/schema/sheet.schema'
 import { useSheetChange } from '../_hooks/use-sheet-change'
 
@@ -12,6 +12,8 @@ type ArmorDialogProps = {
   characterId: string
   // The piece to edit. Leave it out to add a new one.
   armor?: Armor
+  // What this character calls each hit location (Optics on a Mister Handy).
+  locationNames: Record<LocationName, string>
   onClose: () => void
 }
 
@@ -23,7 +25,7 @@ function isCount(text: string) {
 
 // Add or edit one piece of armor. Like the other editors, it's shown only
 // while open, so the fields always start from `armor` (or the defaults).
-export function ArmorDialog({ characterId, armor, onClose }: ArmorDialogProps) {
+export function ArmorDialog({ characterId, armor, locationNames, onClose }: ArmorDialogProps) {
   const [name, setName] = useState(armor?.name ?? '')
   const [location, setLocation] = useState<Armor['location'] | ''>(armor?.location ?? 'Torso')
   const [physicalText, setPhysicalText] = useState(String(armor?.physicalDR ?? 0))
@@ -82,6 +84,7 @@ export function ArmorDialog({ characterId, armor, onClose }: ArmorDialogProps) {
             value={location}
             onChange={setLocation}
             options={ARMOR_LOCATIONS}
+            labels={locationNames}
           />
           <NumberField
             label="Weight (lbs.)"

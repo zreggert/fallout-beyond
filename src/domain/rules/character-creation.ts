@@ -185,6 +185,12 @@ export function isOriginId(value: string | null): value is OriginId {
   return ORIGINS.some((origin) => origin.id === value)
 }
 
+// A saved origin as an OriginId. A missing or unknown one counts as Custom,
+// which has no traits, so the normal rules apply.
+export function originOrCustom(origin: string | null): OriginId {
+  return isOriginId(origin) ? origin : 'custom'
+}
+
 // The part of step 0 a new draft needs before its row is created.
 export function validateNameAndOrigin(draft: CreationDraft): string | null {
   if (draft.name.trim() === '') return 'Give your character a name'

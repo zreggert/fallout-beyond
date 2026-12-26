@@ -15,6 +15,8 @@ type StatusStripProps = {
   luckCurrent: number
   maxLuck: number
   rads: number
+  // Ghouls, Super Mutants and Mister Handys never take rads.
+  radsImmune: boolean
   caps: number
 }
 
@@ -49,6 +51,7 @@ export function StatusStrip(props: StatusStripProps) {
         label="Rads"
         color="amber"
         value={props.rads}
+        immune={props.radsImmune}
       />
       <StatusTracker
         characterId={props.characterId}
@@ -69,10 +72,20 @@ type StatusTrackerProps = {
   value: number
   // A ceiling: "+" is disabled once value reaches it.
   max?: number
+  // The character can't take this at all, so the tracker is switched off.
+  immune?: boolean
 }
 
 // One tracker: a banner, the value in a cog, and - [amount] + below it.
-function StatusTracker({ characterId, field, label, color, value, max }: StatusTrackerProps) {
+function StatusTracker({
+  characterId,
+  field,
+  label,
+  color,
+  value,
+  max,
+  immune = false,
+}: StatusTrackerProps) {
   const controls = useTrackerChange(characterId, field)
 
   return (
@@ -90,12 +103,16 @@ function StatusTracker({ characterId, field, label, color, value, max }: StatusT
           )}
         </span>
       </CogBadge>
-      <AmountStepper
-        label={label}
-        controls={controls}
-        canDecrease={value > 0}
-        canIncrease={max === undefined || value < max}
-      />
+      {immune ? (
+        <p className="text-xs font-semibold tracking-wide text-zinc-400 uppercase">Immune</p>
+      ) : (
+        <AmountStepper
+          label={label}
+          controls={controls}
+          canDecrease={value > 0}
+          canIncrease={max === undefined || value < max}
+        />
+      )}
       {controls.error && (
         <p role="alert" className="text-center text-xs text-red-400">
           {controls.error}

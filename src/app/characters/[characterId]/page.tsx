@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { isOriginId } from '@/domain/rules/character-creation'
-import { carryWeight, maxHP } from '@/domain/rules/derived-stats'
+import { isOriginId, originOrCustom } from '@/domain/rules/character-creation'
+import { carryWeight, maxHP, maxLuckPoints } from '@/domain/rules/derived-stats'
 import { carriedWeight } from '@/domain/rules/inventory'
 import { getOrigin } from '@/domain/rules/reference-data'
+import { characterTraits, traitEffects } from '@/domain/rules/traits'
 import { getMyCharacter } from '@/services/character-service'
 import { AmmoTable } from './_components/ammo-table'
 import { ArmorTable } from './_components/armor-table'
@@ -29,6 +30,9 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
 
   const { sheet } = character
   const originName = isOriginId(character.origin) ? getOrigin(character.origin).name : 'No origin'
+  // What the character's traits change: worked out once here, passed to the panels.
+  const origin = originOrCustom(character.origin)
+  const traits = traitEffects(origin, sheet)
 
   return (
     <main className="min-h-screen bg-zinc-950 p-6">
@@ -51,8 +55,9 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
           hpCurrent={sheet.hpCurrent}
           maxHp={maxHP(sheet.special, character.level)}
           luckCurrent={sheet.luckCurrent}
-          maxLuck={sheet.special.LCK}
+          maxLuck={maxLuckPoints(sheet.special, traits)}
           rads={sheet.rads}
+          radsImmune={traits.immunities.includes('Radiation')}
           caps={sheet.caps}
         />
         <SheetTabs>
@@ -60,18 +65,33 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
             <SpecialRow special={sheet.special} />
           </SheetPanel>
           <SheetPanel title="Combat" color="green" tab="stats" className="lg:col-span-4">
-            <CombatStats special={sheet.special} />
+            <CombatStats special={sheet.special} traits={traits} />
           </SheetPanel>
 
           <SheetPanel title="Skills" color="orange" tab="skills" className="lg:col-span-5">
-            <SkillsTable special={sheet.special} skills={sheet.skills} tags={sheet.tags} />
+            <SkillsTable
+              special={sheet.special}
+              skills={sheet.skills}
+              tags={sheet.tags}
+              blockedSkills={traits.blockedSkills}
+            />
           </SheetPanel>
           <SheetColumn className="lg:col-span-7">
             <SheetPanel title="Perks & Traits" color="sky" tab="skills" className="flex-1">
-              <PerksTable perks={sheet.perks} trait={sheet.trait} />
+              <PerksTable
+                perks={sheet.perks}
+                traits={characterTraits(origin, sheet)}
+                traitChoices={sheet.traitChoices}
+                armAttachments={sheet.armAttachments}
+              />
             </SheetPanel>
             <SheetPanel title="Health" color="rose" tab="stats">
-              <HealthPanel characterId={character.id} sheet={sheet} level={character.level} />
+              <HealthPanel
+                characterId={character.id}
+                sheet={sheet}
+                level={character.level}
+                traits={traits}
+              />
             </SheetPanel>
           </SheetColumn>
 
@@ -79,7 +99,11 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
             <AmmoTable characterId={character.id} ammo={sheet.ammo} />
           </SheetPanel>
           <SheetPanel title="Armor" color="teal" tab="gear" className="lg:col-span-7">
-            <ArmorTable characterId={character.id} armor={sheet.armor} />
+            <ArmorTable
+              characterId={character.id}
+              armor={sheet.armor}
+              locationNames={traits.locationNames}
+            />
           </SheetPanel>
 
           <SheetPanel title="Weapons" color="orange" tab="gear" className="lg:col-span-full">
@@ -97,7 +121,7 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
               characterId={character.id}
               items={sheet.items}
               carried={carriedWeight(sheet)}
-              max={carryWeight(sheet.special)}
+              max={carryWeight(sheet.special, traits)}
             />
           </SheetPanel>
 

@@ -1,4 +1,6 @@
-import { maxHP } from './derived-stats'
+import { originOrCustom } from './character-creation'
+import { maxHP, maxLuckPoints } from './derived-stats'
+import { traitEffects, type Immunity } from './traits'
 import type { AdjustableField, SheetChange } from '@/domain/schema/sheet-changes.schema'
 import { characterSheetSchema } from '@/domain/schema/sheet.schema'
 import type { Ammo, Armor, CharacterSheet, Item, Weapon } from '@/domain/schema/sheet.schema'
@@ -10,8 +12,10 @@ import type { Ammo, Armor, CharacterSheet, Item, Weapon } from '@/domain/schema/
  * character_events.
  */
 
-// The part of a character that changes during play: the sheet plus two table columns.
+// The part of a character the play rules look at: the sheet plus three table
+// columns. Origin never changes during play, but its traits set some limits.
 export type CharacterState = {
+  origin: string | null
   level: number
   xp: number
   sheet: CharacterSheet
@@ -41,11 +45,23 @@ const FIELD_LABELS: Record<AdjustableField, string> = {
 }
 
 // The highest a tracker can go. HP and Luck are capped by the character's own
-// stats; the others have no maximum.
+// stats (and traits, for Luck); the others have no maximum.
 function maximumFor(field: AdjustableField, state: CharacterState): number {
   if (field === 'hpCurrent') return maxHP(state.sheet.special, state.level)
-  if (field === 'luckCurrent') return state.sheet.special.LCK
+  if (field === 'luckCurrent') {
+    return maxLuckPoints(
+      state.sheet.special,
+      traitEffects(originOrCustom(state.origin), state.sheet),
+    )
+  }
   return Number.POSITIVE_INFINITY
+}
+
+// Trackers an immunity switches off: an immune character never takes rads,
+// and needs no Poison DR.
+const IMMUNE_FIELDS: Partial<Record<AdjustableField, Immunity>> = {
+  rads: 'Radiation',
+  poisonDR: 'Poison',
 }
 
 // Spending what you don't have is an error. Damage and corrections just stop at 0.
@@ -67,6 +83,12 @@ export function applyChange(state: CharacterState, change: SheetChange): ChangeR
     case 'adjust': {
       const { field, amount } = change
       const label = FIELD_LABELS[field]
+      const immunity = IMMUNE_FIELDS[field]
+      const { immunities } = traitEffects(originOrCustom(state.origin), state.sheet)
+      if (immunity && immunities.includes(immunity)) {
+        return { ok: false, error: `Immune to ${immunity.toLowerCase()}: ${label} can't change` }
+      }
+
       const oldValue = readField(state, field)
       const wanted = oldValue + amount
 
@@ -91,7 +113,11 @@ export function applyChange(state: CharacterState, change: SheetChange): ChangeR
       const oldValue = state.sheet.locationHp[location]
       const newValue = Math.max(oldValue + amount, 0)
       // Raising always changes the value, so this only happens when lowering at 0.
-      if (newValue === oldValue) return { ok: false, error: `${location} HP can't go any lower` }
+      // The message uses the character's own name for it (Optics on a Mister Handy).
+      if (newValue === oldValue) {
+        const { locationNames } = traitEffects(originOrCustom(state.origin), state.sheet)
+        return { ok: false, error: `${locationNames[location]} HP can't go any lower` }
+      }
 
       const locationHp = { ...state.sheet.locationHp, [location]: newValue }
       return {

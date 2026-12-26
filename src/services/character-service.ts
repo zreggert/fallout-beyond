@@ -19,13 +19,14 @@ import {
   CreationDraft,
   createEmptySheet,
   isOriginId,
+  originOrCustom,
   startingSkills,
   startingSpecial,
   validateNameAndOrigin,
   validateCreation,
   validateStep,
 } from '@/domain/rules/character-creation'
-import { maxHP } from '@/domain/rules/derived-stats'
+import { maxHP, maxLuckPoints } from '@/domain/rules/derived-stats'
 import { applyChange } from '@/domain/rules/sheet-changes'
 import type { OriginId } from '@/domain/rules/reference-data'
 import { traitEffects, validateTraitChoices } from '@/domain/rules/traits'
@@ -153,15 +154,13 @@ export async function finishCreation(id: string): Promise<CharacterResult> {
   }
 
   const { special } = character.sheet
-  // validateCreation has checked the origin. Gifted lowers max Luck points.
-  const luckBonus = isOriginId(character.origin)
-    ? traitEffects(character.origin, character.sheet).maxLuck
-    : 0
+  const traits = traitEffects(originOrCustom(character.origin), character.sheet)
   const updated = await updateCharacter(supabase, id, {
     sheet: {
       ...character.sheet,
       hpCurrent: maxHP(special, character.level),
-      luckCurrent: special.LCK + luckBonus,
+      // Gifted starts (and caps) Luck points 1 below the Luck attribute.
+      luckCurrent: maxLuckPoints(special, traits),
     },
     creationStep: REVIEW_STEP,
     creationComplete: true,
@@ -185,15 +184,23 @@ export async function changeMyCharacter(id: string, change: SheetChange): Promis
     }
 
     const result = applyChange(
-      { level: character.level, xp: character.xp, sheet: character.sheet },
+      {
+        origin: character.origin,
+        level: character.level,
+        xp: character.xp,
+        sheet: character.sheet,
+      },
       change,
     )
     if (!result.ok) return result
 
+    const { level, xp, sheet } = result.state
     const saved = await applyCharacterEdit(supabase, {
       id,
       expectedRevision: character.revision,
-      ...result.state,
+      level,
+      xp,
+      sheet,
       event: result.event,
     })
     if (saved) return { ok: true, character: saved }

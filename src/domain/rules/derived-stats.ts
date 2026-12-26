@@ -1,7 +1,18 @@
 import { ADVANCEMENT_RULES } from './reference-data'
+import type { CombinedTraitEffects } from './traits'
 import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 
 type Special = CharacterSheet['special']
+
+// The trait effects that change derived stats. traitEffects() returns all of
+// them; leaving them out means the normal rules.
+export type TraitAdjustments = Pick<CombinedTraitEffects, 'carryWeight' | 'meleeDamage' | 'maxLuck'>
+
+const NO_TRAITS: TraitAdjustments = {
+  carryWeight: { base: 150, perStr: 10 },
+  meleeDamage: 0,
+  maxLuck: 0,
+}
 
 export function maxHP(special: Special, level: number): number {
   return special.END + special.LCK + (level - 1) * ADVANCEMENT_RULES.hpPerLevel
@@ -15,15 +26,20 @@ export function initiative(special: Special): number {
   return special.PER + special.AGI
 }
 
-export function meleeDamageBonus(special: Special): number {
-  if (special.STR >= 11) return 3
-  if (special.STR >= 9) return 2
-  if (special.STR >= 7) return 1
-  return 0
+// The bonus from STR, plus any from traits (Heavy Handed).
+export function meleeDamageBonus(special: Special, traits = NO_TRAITS): number {
+  const fromStrength = special.STR >= 11 ? 3 : special.STR >= 9 ? 2 : special.STR >= 7 ? 1 : 0
+  return fromStrength + traits.meleeDamage
 }
 
-export function carryWeight(special: Special): number {
-  return 150 + 10 * special.STR
+// Normally 150 + 10 x STR lbs. Small Frame and Mister Handy change the formula.
+export function carryWeight(special: Special, traits = NO_TRAITS): number {
+  return traits.carryWeight.base + traits.carryWeight.perStr * special.STR
+}
+
+// Luck Points can't go above the Luck attribute (1 less with Gifted).
+export function maxLuckPoints(special: Special, traits = NO_TRAITS): number {
+  return Math.max(special.LCK + traits.maxLuck, 0)
 }
 
 export type DerivedStats = {
@@ -34,12 +50,12 @@ export type DerivedStats = {
   carryWeight: number
 }
 
-export function getDerivedStats(special: Special, level: number): DerivedStats {
+export function getDerivedStats(special: Special, level: number, traits = NO_TRAITS): DerivedStats {
   return {
     maxHP: maxHP(special, level),
     defense: defense(special),
     initiative: initiative(special),
-    meleeDamageBonus: meleeDamageBonus(special),
-    carryWeight: carryWeight(special),
+    meleeDamageBonus: meleeDamageBonus(special, traits),
+    carryWeight: carryWeight(special, traits),
   }
 }

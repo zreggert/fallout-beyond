@@ -2,11 +2,12 @@ import { headingVariants } from '@/components/ui/variant-styles'
 import {
   CREATION_STEPS,
   isOriginId,
+  originOrCustom,
   validateCreation,
   type CreationDraft,
 } from '@/domain/rules/character-creation'
 import { SKILLS, getOrigin } from '@/domain/rules/reference-data'
-import { characterTraits } from '@/domain/rules/traits'
+import { characterTraits, traitEffects } from '@/domain/rules/traits'
 import { DerivedStatsGrid, SpecialGrid } from './stat-grids'
 
 type ReviewStepProps = {
@@ -77,7 +78,11 @@ export function ReviewStep({ draft, onGoTo }: ReviewStepProps) {
 
       <section>
         <h3 className={headingVariants.section}>Derived stats</h3>
-        <DerivedStatsGrid special={sheet.special} level={1} />
+        <DerivedStatsGrid
+          special={sheet.special}
+          level={1}
+          traits={traitEffects(originOrCustom(origin), sheet)}
+        />
       </section>
 
       <section>

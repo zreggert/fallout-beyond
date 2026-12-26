@@ -1,15 +1,26 @@
 import type { ReactNode } from 'react'
-import { defense, initiative, meleeDamageBonus } from '@/domain/rules/derived-stats'
+import {
+  defense,
+  initiative,
+  meleeDamageBonus,
+  type TraitAdjustments,
+} from '@/domain/rules/derived-stats'
 import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 import { CogBadge } from './cog-badge'
 
 // Melee Damage, Defense and Initiative: worked out from S.P.E.C.I.A.L., never stored.
-export function CombatStats({ special }: { special: CharacterSheet['special'] }) {
+type CombatStatsProps = {
+  special: CharacterSheet['special']
+  // For Heavy Handed's extra Melee Damage.
+  traits: TraitAdjustments
+}
+
+export function CombatStats({ special, traits }: CombatStatsProps) {
   return (
     <dl className="grid grid-cols-3 gap-2">
       <CombatStat label="Melee Damage">
         <span className="flex flex-col items-center leading-none">
-          <span className="text-lg">+{meleeDamageBonus(special)}</span>
+          <span className="text-lg">+{meleeDamageBonus(special, traits)}</span>
           <span className="text-[10px] text-zinc-400">CD</span>
         </span>
       </CombatStat>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { buttonVariants, sheetVariants } from '@/components/ui/variant-styles'
+import type { LocationName } from '@/domain/rules/reference-data'
 import type { Armor } from '@/domain/schema/sheet.schema'
 import { ArmorDialog } from './armor-dialog'
 import { EquipToggle } from './equip-toggle'
@@ -9,10 +10,17 @@ import { EquipToggle } from './equip-toggle'
 // Which dialog is open: { } to add a piece, { armor } to edit one, or none.
 type Editing = { armor?: Armor } | null
 
+type ArmorTableProps = {
+  characterId: string
+  armor: Armor[]
+  // What this character calls each hit location (Optics on a Mister Handy).
+  locationNames: Record<LocationName, string>
+}
+
 // Every piece of armor the character has, worn or packed. Click a name to
 // edit or delete it; the Worn checkbox puts it on or takes it off. Only worn
 // pieces add to the DR in the Health panel.
-export function ArmorTable({ characterId, armor }: { characterId: string; armor: Armor[] }) {
+export function ArmorTable({ characterId, armor, locationNames }: ArmorTableProps) {
   const [editing, setEditing] = useState<Editing>(null)
 
   return (
@@ -60,7 +68,9 @@ export function ArmorTable({ characterId, armor }: { characterId: string; armor:
                 >
                   {piece.name}
                 </button>
-                <p className="text-xs text-zinc-500">{piece.location}</p>
+                <p className="text-xs text-zinc-500">
+                  {piece.location === 'All' ? 'All' : locationNames[piece.location]}
+                </p>
               </td>
               <td className="px-1 py-1 text-center">{piece.physicalDR}</td>
               <td className="px-1 py-1 text-center">{piece.energyDR}</td>
@@ -80,6 +90,7 @@ export function ArmorTable({ characterId, armor }: { characterId: string; armor:
         <ArmorDialog
           characterId={characterId}
           armor={editing.armor}
+          locationNames={locationNames}
           onClose={() => setEditing(null)}
         />
       )}

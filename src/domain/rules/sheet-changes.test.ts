@@ -8,6 +8,7 @@ import { sheetChangeSchema } from '@/domain/schema/sheet-changes.schema'
 function makeState(): CharacterState {
   const sheet = createEmptySheet()
   return {
+    origin: 'survivor',
     level: 1,
     xp: 0,
     sheet: {
@@ -301,5 +302,44 @@ describe('sheetChangeSchema', () => {
     expect(sheetChangeSchema.safeParse({ type: 'setSpecial', key: 'STR', value: 10 }).success).toBe(
       false,
     )
+  })
+})
+
+describe('traits during play', () => {
+  it('caps Luck points 1 below Luck for a Gifted Survivor', () => {
+    const gifted: CharacterState = {
+      ...state,
+      sheet: {
+        ...state.sheet,
+        luckCurrent: 4,
+        traitChoices: [{ id: 'gifted', attributes: ['STR', 'AGI'] }],
+      },
+    }
+    const result = applyChange(gifted, { type: 'adjust', field: 'luckCurrent', amount: 3 })
+
+    expect(result.ok && result.state.sheet.luckCurrent).toBe(5)
+  })
+
+  it('refuses rads for a Ghoul and Poison DR for a Super Mutant', () => {
+    const ghoul = applyChange(
+      { ...state, origin: 'ghoul' },
+      { type: 'adjust', field: 'rads', amount: 2 },
+    )
+    const mutant = applyChange(
+      { ...state, origin: 'super-mutant' },
+      { type: 'adjust', field: 'poisonDR', amount: 1 },
+    )
+
+    expect(ghoul).toEqual({ ok: false, error: "Immune to radiation: Rads can't change" })
+    expect(mutant).toEqual({ ok: false, error: "Immune to poison: Poison DR can't change" })
+  })
+
+  it("uses a Mister Handy's own location names in messages", () => {
+    const result = applyChange(
+      { ...state, origin: 'mister-handy' },
+      { type: 'adjustLocationHp', location: 'Head', amount: -1 },
+    )
+
+    expect(result).toEqual({ ok: false, error: "Optics HP can't go any lower" })
   })
 })
