@@ -200,6 +200,61 @@ describe('list entries', () => {
   })
 })
 
+describe('quantities and equipping', () => {
+  it('spends ammo and records the old and new quantity', () => {
+    const ammo = { id: crypto.randomUUID(), caliber: '10mm', quantity: 24 }
+    const withAmmo = { ...state, sheet: { ...state.sheet, ammo: [ammo] } }
+
+    const result = applyChange(withAmmo, {
+      type: 'adjustQuantity',
+      list: 'ammo',
+      id: ammo.id,
+      amount: -6,
+    })
+
+    expect(result.ok && result.state.sheet.ammo).toEqual([{ ...ammo, quantity: 18 }])
+    expect(result.ok && result.event).toEqual({
+      type: 'adjustQuantity',
+      path: `ammo.${ammo.id}.quantity`,
+      oldValue: 24,
+      newValue: 18,
+    })
+  })
+
+  it('refuses to use more than there is', () => {
+    const item = makeItem({ quantity: 1 })
+    const withItem = { ...state, sheet: { ...state.sheet, items: [item] } }
+
+    const result = applyChange(withItem, {
+      type: 'adjustQuantity',
+      list: 'items',
+      id: item.id,
+      amount: -2,
+    })
+    expect(result).toEqual({ ok: false, error: 'Not enough Stimpak' })
+  })
+
+  it('equips and unequips armor', () => {
+    const piece = {
+      id: crypto.randomUUID(),
+      name: 'Leather Helmet',
+      location: 'Head' as const,
+      physicalDR: 1,
+      energyDR: 1,
+      radiationDR: 0,
+      weight: 3,
+      equipped: false,
+    }
+    const withArmor = { ...state, sheet: { ...state.sheet, armor: [piece] } }
+
+    const equipped = applyChange(withArmor, { type: 'setEquipped', id: piece.id, equipped: true })
+    expect(equipped.ok && equipped.state.sheet.armor[0].equipped).toBe(true)
+
+    const again = applyChange(withArmor, { type: 'setEquipped', id: piece.id, equipped: false })
+    expect(again).toEqual({ ok: false, error: 'Leather Helmet is already unequipped' })
+  })
+})
+
 describe('sheetChangeSchema', () => {
   const weapon: Weapon = {
     id: crypto.randomUUID(),

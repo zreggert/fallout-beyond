@@ -49,6 +49,15 @@ export const sheetChangeSchema = z.discriminatedUnion('type', [
   }),
   addEntrySchema,
   updateEntrySchema,
+  // Spending or picking up ammo and items during play. Only the quantity changes,
+  // so two people adjusting the same entry at once both count.
+  z.object({
+    type: z.literal('adjustQuantity'),
+    list: z.enum(['items', 'ammo']),
+    id: z.uuid(),
+    amount,
+  }),
+  z.object({ type: z.literal('setEquipped'), id: z.uuid(), equipped: z.boolean() }),
   z.object({
     type: z.literal('removeEntry'),
     list: z.enum(['weapons', 'armor', 'items', 'ammo']),

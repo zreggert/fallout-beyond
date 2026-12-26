@@ -17,8 +17,8 @@ export type CharacterState = {
   sheet: CharacterSheet
 }
 
-// What an event's old and new values can be: a number, notes text, a list entry, or nothing.
-export type EventValue = number | string | Weapon | Armor | Item | Ammo | null
+// What an event's old and new values can be: a number, notes text, equipped or not, a list entry, or nothing.
+export type EventValue = number | string | boolean | Weapon | Armor | Item | Ammo | null
 
 // What gets written to character_events.
 export type SheetEvent = {
@@ -164,6 +164,55 @@ export function applyChange(state: CharacterState, change: SheetChange): ChangeR
           newValue: change.entry,
         },
       )
+    }
+
+    case 'adjustQuantity': {
+      const list = state.sheet[change.list]
+      const entry = list.find((e) => e.id === change.id)
+      if (!entry) return { ok: false, error: 'That entry is no longer on the sheet' }
+
+      const quantity = entry.quantity + change.amount
+      if (quantity < 0) {
+        const name = 'caliber' in entry ? `${entry.caliber} ammo` : entry.name
+        return { ok: false, error: `Not enough ${name}` }
+      }
+
+      return withList(
+        state,
+        change.list,
+        list.map((e) => (e.id === change.id ? { ...e, quantity } : e)),
+        {
+          type: change.type,
+          path: `${change.list}.${entry.id}.quantity`,
+          oldValue: entry.quantity,
+          newValue: quantity,
+        },
+      )
+    }
+
+    case 'setEquipped': {
+      const piece = state.sheet.armor.find((p) => p.id === change.id)
+      if (!piece) return { ok: false, error: 'That armor is no longer on the sheet' }
+      if (piece.equipped === change.equipped) {
+        return {
+          ok: false,
+          error: `${piece.name} is already ${change.equipped ? 'equipped' : 'unequipped'}`,
+        }
+      }
+
+      const armor = state.sheet.armor.map((p) =>
+        p.id === change.id ? { ...p, equipped: change.equipped } : p,
+      )
+      return {
+        ok: true,
+        state: { ...state, sheet: { ...state.sheet, armor } },
+        event: {
+          type: change.type,
+          path: `armor.${piece.id}.equipped`,
+          oldValue: piece.equipped,
+          newValue: change.equipped,
+        },
+      }
     }
 
     case 'removeEntry': {
