@@ -7,6 +7,7 @@ import {
   SKILL_NAMES,
   SPECIAL_KEYS,
 } from '@/domain/rules/reference-data'
+import { ARM_ATTACHMENTS, TRAIT_IDS } from '@/domain/rules/traits'
 
 const nonNegativeInt = z.number().int().min(0)
 const shortText = z.string().max(200)
@@ -61,6 +62,13 @@ export const itemSchema = z.object({
   notes: shortText,
 })
 
+// A trait the player chose (Survivor and Vault Dweller choose theirs). For
+// Gifted, `attributes` holds the two attributes it raises.
+const traitChoiceSchema = z.object({
+  id: z.enum(TRAIT_IDS),
+  attributes: z.array(z.enum(SPECIAL_KEYS)).max(2).default([]),
+})
+
 // Current HP for each hit location. Mostly used by robots and power armor pieces.
 const locationHpSchema = z.record(z.enum(LOCATION_NAMES), nonNegativeInt)
 
@@ -95,6 +103,14 @@ export const characterSheetSchema = z.object({
   // Added after the first characters were saved, like poisonDR above.
   ammo: z.array(ammoSchema).default([]),
   notes: z.string().max(200000),
+  // Added for origin traits, like poisonDR above. Only chosen traits are
+  // stored; an origin's fixed trait comes from the origin itself.
+  traitChoices: z.array(traitChoiceSchema).max(2).default([]),
+  armAttachments: z
+    .array(z.enum(ARM_ATTACHMENTS))
+    .max(3)
+    .refine((list) => new Set(list).size === list.length, 'Each attachment can only be chosen once')
+    .default([]),
 })
 
 export type CharacterSheet = z.infer<typeof characterSheetSchema>
@@ -103,3 +119,4 @@ export type Weapon = z.infer<typeof weaponSchema>
 export type Armor = z.infer<typeof armorSchema>
 export type Item = z.infer<typeof itemSchema>
 export type Ammo = z.infer<typeof ammoSchema>
+export type TraitChoice = z.infer<typeof traitChoiceSchema>
