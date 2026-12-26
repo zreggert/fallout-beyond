@@ -155,10 +155,16 @@ export type ArmAttachment = (typeof ARM_ATTACHMENTS)[number]
 const NO_PINCER_SKILLS: readonly SkillName[] = ['Lockpick', 'Repair', 'Throwing']
 
 // Which traits an origin gets: always the same ones, or a choice. With
-// perkInstead, the player may take one trait fewer and one extra perk.
+// perkInstead, the player may take one trait fewer and one extra perk. Notes
+// add a line under an option in the wizard.
 type TraitRule =
   | { fixed: readonly TraitId[] }
-  | { choose: number; from: readonly TraitId[]; perkInstead?: boolean }
+  | {
+      choose: number
+      from: readonly TraitId[]
+      perkInstead?: boolean
+      notes?: Partial<Record<TraitId, string>>
+    }
 
 export const ORIGIN_TRAITS: Record<OriginId, TraitRule> = {
   brotherhood: { fixed: ['chain-that-binds'] },
@@ -170,12 +176,15 @@ export const ORIGIN_TRAITS: Record<OriginId, TraitRule> = {
     from: ['educated', 'fast-shot', 'gifted', 'heavy-handed', 'small-frame'],
     perkInstead: true,
   },
-  // Necrotic Post-Human here is the Ghoul Vault Dweller, with the GM's say-so.
-  'vault-dweller': { choose: 1, from: ['vault-kid', 'necrotic-post-human'] },
+  'vault-dweller': {
+    choose: 1,
+    from: ['vault-kid', 'necrotic-post-human'],
+    notes: { 'necrotic-post-human': "A Ghoul Vault Dweller, with your GM's permission" },
+  },
   custom: { fixed: [] },
 }
 
-function getTrait(id: TraitId): Trait {
+export function getTrait(id: TraitId): Trait {
   const trait = TRAITS.find((t) => t.id === id)
   if (!trait) throw new Error(`Unknown trait: ${id}`)
   return trait

@@ -6,6 +6,7 @@ import {
   type CreationDraft,
 } from '@/domain/rules/character-creation'
 import { SKILLS, getOrigin } from '@/domain/rules/reference-data'
+import { characterTraits } from '@/domain/rules/traits'
 import { DerivedStatsGrid, SpecialGrid } from './stat-grids'
 
 type ReviewStepProps = {
@@ -17,7 +18,7 @@ export function ReviewStep({ draft, onGoTo }: ReviewStepProps) {
   const { name, origin, sheet } = draft
   const problem = validateCreation(draft)
   const skillsWithRanks = SKILLS.filter((skill) => sheet.skills[skill.name] > 0)
-  const perk = sheet.perks[0]
+  const traits = isOriginId(origin) ? characterTraits(origin, sheet) : []
 
   return (
     <div className="space-y-6">
@@ -44,6 +45,30 @@ export function ReviewStep({ draft, onGoTo }: ReviewStepProps) {
           {isOriginId(origin) ? getOrigin(origin).name : 'No origin'} - Level 1
         </p>
       </section>
+
+      {(traits.length > 0 || sheet.armAttachments.length > 0) && (
+        <section>
+          <h3 className={headingVariants.section}>Traits</h3>
+          <ul className="space-y-1 text-sm">
+            {traits.map((trait) => {
+              const attributes = sheet.traitChoices.find((c) => c.id === trait.id)?.attributes
+              return (
+                <li key={trait.id} className="font-semibold text-zinc-100">
+                  {trait.name}
+                  {attributes && attributes.length > 0 && (
+                    <span className="ml-1 font-normal text-zinc-400">
+                      (+1 {attributes.join(', ')})
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+            {sheet.armAttachments.length > 0 && (
+              <li className="text-zinc-300">Arm attachments: {sheet.armAttachments.join(', ')}</li>
+            )}
+          </ul>
+        </section>
+      )}
 
       <section>
         <h3 className={headingVariants.section}>S.P.E.C.I.A.L.</h3>
@@ -78,17 +103,16 @@ export function ReviewStep({ draft, onGoTo }: ReviewStepProps) {
       </section>
 
       <section>
-        <h3 className={headingVariants.section}>Perk</h3>
-        {perk ? (
-          <>
+        <h3 className={headingVariants.section}>{sheet.perks.length > 1 ? 'Perks' : 'Perk'}</h3>
+        {sheet.perks.length === 0 && <p className="text-sm text-zinc-500">No perk chosen.</p>}
+        {sheet.perks.map((perk) => (
+          <div key={perk.id}>
             <p className="font-semibold text-zinc-100">{perk.name}</p>
             {perk.notes && (
               <p className="text-sm whitespace-pre-line text-zinc-400">{perk.notes}</p>
             )}
-          </>
-        ) : (
-          <p className="text-sm text-zinc-500">No perk chosen.</p>
-        )}
+          </div>
+        ))}
       </section>
     </div>
   )
