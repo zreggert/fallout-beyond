@@ -24,6 +24,8 @@ const COG_SIZES = {
   sm: 'h-12 w-12 text-base',
   md: 'h-16 w-16 text-xl',
   lg: 'h-20 w-20 text-3xl',
+  // Small on phones, large from the sm breakpoint up.
+  'sm-lg': 'h-12 w-12 text-base sm:h-20 sm:w-20 sm:text-3xl',
 } as const
 
 type CogBadgeProps = {

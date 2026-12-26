@@ -6,9 +6,10 @@ import { SKILLS, getOrigin } from '@/domain/rules/reference-data'
 import { getMyCharacter } from '@/services/character-service'
 import { NotesEditor } from '../_components/notes-editor'
 import { CombatStats } from './_components/combat-stats'
+import { HealthPanel } from './_components/health-panel'
 import { SheetHeader } from './_components/sheet-header'
-import { SheetPanel } from './_components/sheet-panel'
-import { type SheetTab, SheetTabs } from './_components/sheet-tabs'
+import { SheetColumn, SheetPanel } from './_components/sheet-panel'
+import { SheetTabs } from './_components/sheet-tabs'
 import { SpecialRow } from './_components/special-row'
 import { StatusStrip } from './_components/status-strip'
 
@@ -22,31 +23,47 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
   const { sheet } = character
   const originName = isOriginId(character.origin) ? getOrigin(character.origin).name : 'No origin'
 
-  const tabs: SheetTab[] = [
-    {
-      id: 'stats',
-      label: 'S.P.E.C.I.A.L. & Stats',
-      content: (
-        <>
+  return (
+    <main className="min-h-screen bg-zinc-950 p-6">
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div className="space-y-2">
+          <Link href="/characters" className="text-sm text-zinc-400 hover:text-green-300">
+            ← My characters
+          </Link>
+          <SheetHeader
+            characterId={character.id}
+            name={character.name}
+            originName={originName}
+            level={character.level}
+            xp={character.xp}
+          />
+        </div>
+
+        <StatusStrip
+          characterId={character.id}
+          hpCurrent={sheet.hpCurrent}
+          maxHp={maxHP(sheet.special, character.level)}
+          luckCurrent={sheet.luckCurrent}
+          maxLuck={sheet.special.LCK}
+          rads={sheet.rads}
+          caps={sheet.caps}
+        />
+        <SheetTabs>
           <SheetPanel
             title="S.P.E.C.I.A.L."
             color="teal"
+            tab="stats"
             className="lg:col-span-2 lg:col-start-1 lg:row-start-1"
           >
             <SpecialRow special={sheet.special} />
           </SheetPanel>
-          <SheetPanel title="Combat" color="green" className="lg:col-start-2 lg:row-start-2">
-            <CombatStats special={sheet.special} />
-          </SheetPanel>
-        </>
-      ),
-    },
-    {
-      id: 'skills',
-      label: 'Skills & Perks',
-      content: (
-        <>
-          <SheetPanel title="Skills" color="orange" className="lg:col-start-1 lg:row-start-2">
+
+          <SheetPanel
+            title="Skills"
+            color="orange"
+            tab="skills"
+            className="lg:col-start-1 lg:row-start-2"
+          >
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-zinc-500">
@@ -82,96 +99,53 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
               </tbody>
             </table>
           </SheetPanel>
-          <SheetPanel
-            title="Perks & Traits"
-            color="sky"
-            className="lg:col-start-4 lg:row-span-3 lg:row-start-1"
-          >
-            {sheet.perks.length === 0 ? (
-              <p className="text-sm text-zinc-500">No perks yet.</p>
-            ) : (
-              <ul className="space-y-3">
-                {sheet.perks.map((perk) => (
-                  <li key={perk.id}>
-                    <p className="font-semibold text-zinc-100">
-                      {perk.name}
-                      <span className="ml-2 text-xs font-normal text-zinc-500">
-                        Rank {perk.rank}
-                      </span>
-                    </p>
-                    {perk.notes && (
-                      <p className="text-sm whitespace-pre-line text-zinc-400">{perk.notes}</p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </SheetPanel>
-        </>
-      ),
-    },
-    {
-      id: 'gear',
-      label: 'Gear',
-      content: (
-        <>
-          <SheetPanel
-            title="Weapons"
-            color="orange"
-            className="lg:col-span-2 lg:col-start-1 lg:row-start-3"
-          >
-            <p className="text-sm text-zinc-500">No weapons yet.</p>
-          </SheetPanel>
-          <SheetPanel title="Ammo" color="orange" className="lg:col-start-3 lg:row-start-1">
-            <p className="text-sm text-zinc-500">No ammo yet.</p>
-          </SheetPanel>
-          <SheetPanel
-            title="Gear"
-            color="green"
-            className="lg:col-start-3 lg:row-span-2 lg:row-start-2"
-          >
-            <p className="text-sm text-zinc-500">No gear yet.</p>
-          </SheetPanel>
-        </>
-      ),
-    },
-    {
-      id: 'notes',
-      label: 'Notes',
-      content: (
-        <SheetPanel title="Notes" color="stone" className="lg:col-span-full lg:row-start-4">
-          <NotesEditor characterId={character.id} notes={sheet.notes} />
-        </SheetPanel>
-      ),
-    },
-  ]
 
-  return (
-    <main className="min-h-screen bg-zinc-950 p-6">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <div className="space-y-2">
-          <Link href="/characters" className="text-sm text-zinc-400 hover:text-green-300">
-            ← My characters
-          </Link>
-          <SheetHeader
-            characterId={character.id}
-            name={character.name}
-            originName={originName}
-            level={character.level}
-            xp={character.xp}
-          />
-        </div>
+          <SheetColumn className="lg:col-start-2 lg:row-start-2">
+            <SheetPanel title="Combat" color="green" tab="stats">
+              <CombatStats special={sheet.special} />
+            </SheetPanel>
+            <SheetPanel title="Weapons" color="orange" tab="gear">
+              <p className="text-sm text-zinc-500">No weapons yet.</p>
+            </SheetPanel>
+            <SheetPanel title="Ammo" color="orange" tab="gear">
+              <p className="text-sm text-zinc-500">No ammo yet.</p>
+            </SheetPanel>
+            <SheetPanel title="Gear" color="green" tab="gear" className="flex-1">
+              <p className="text-sm text-zinc-500">No gear yet.</p>
+            </SheetPanel>
+          </SheetColumn>
 
-        <StatusStrip
-          characterId={character.id}
-          hpCurrent={sheet.hpCurrent}
-          maxHp={maxHP(sheet.special, character.level)}
-          luckCurrent={sheet.luckCurrent}
-          maxLuck={sheet.special.LCK}
-          rads={sheet.rads}
-          caps={sheet.caps}
-        />
-        <SheetTabs tabs={tabs} />
+          <SheetColumn className="lg:col-start-3 lg:row-span-2 lg:row-start-1">
+            <SheetPanel title="Perks & Traits" color="sky" tab="skills" className="flex-1">
+              {sheet.perks.length === 0 ? (
+                <p className="text-sm text-zinc-500">No perks yet.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {sheet.perks.map((perk) => (
+                    <li key={perk.id}>
+                      <p className="font-semibold text-zinc-100">
+                        {perk.name}
+                        <span className="ml-2 text-xs font-normal text-zinc-500">
+                          Rank {perk.rank}
+                        </span>
+                      </p>
+                      {perk.notes && (
+                        <p className="text-sm whitespace-pre-line text-zinc-400">{perk.notes}</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </SheetPanel>
+            <SheetPanel title="Health" color="rose" tab="stats">
+              <HealthPanel characterId={character.id} sheet={sheet} level={character.level} />
+            </SheetPanel>
+          </SheetColumn>
+
+          <SheetPanel title="Notes" color="stone" tab="notes" className="lg:col-span-full">
+            <NotesEditor characterId={character.id} notes={sheet.notes} />
+          </SheetPanel>
+        </SheetTabs>
       </div>
     </main>
   )

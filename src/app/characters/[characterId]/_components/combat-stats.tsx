@@ -9,7 +9,7 @@ export function CombatStats({ special }: { special: CharacterSheet['special'] })
     <dl className="grid grid-cols-3 gap-2">
       <CombatStat label="Melee Damage">
         <span className="flex flex-col items-center leading-none">
-          <span className="text-xl">+{meleeDamageBonus(special)}</span>
+          <span className="text-lg">+{meleeDamageBonus(special)}</span>
           <span className="text-[10px] text-zinc-400">CD</span>
         </span>
       </CombatStat>
@@ -19,13 +19,15 @@ export function CombatStats({ special }: { special: CharacterSheet['special'] })
   )
 }
 
-// A label over a value in a cog.
+// A label beside a value in a small cog, so the whole panel is one short row.
 function CombatStat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-1 text-center">
-      <dt className="text-xs font-semibold tracking-wide text-zinc-400 uppercase">{label}</dt>
+    <div className="flex items-center justify-center gap-1">
+      <dt className="text-[10px] leading-tight font-semibold tracking-wide text-zinc-400 uppercase">
+        {label}
+      </dt>
       <dd>
-        <CogBadge size="md">{children}</CogBadge>
+        <CogBadge size="sm">{children}</CogBadge>
       </dd>
     </div>
   )

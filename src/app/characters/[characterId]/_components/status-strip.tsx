@@ -25,7 +25,7 @@ export function StatusStrip(props: StatusStripProps) {
   return (
     <section
       aria-label="Status"
-      className={`grid grid-cols-2 gap-4 p-3 sm:grid-cols-4 ${sheetVariants.box}`}
+      className={`grid grid-cols-2 gap-3 p-2 sm:grid-cols-4 sm:gap-4 sm:p-3 ${sheetVariants.box}`}
     >
       <StatusTracker
         characterId={props.characterId}
@@ -76,16 +76,18 @@ function StatusTracker({ characterId, field, label, color, value, max }: StatusT
   const controls = useTrackerChange(characterId, field)
 
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className="flex flex-col items-center gap-1 sm:gap-2">
       <SheetBanner color={color} as="p">
         {label}
       </SheetBanner>
-      <CogBadge size="lg">
+      <CogBadge size="sm-lg">
         <span
           className={`flex flex-col items-center leading-none ${controls.isPending ? 'opacity-50' : ''}`}
         >
-          <span className="text-2xl">{value}</span>
-          {max !== undefined && <span className="text-xs text-zinc-400">/ {max}</span>}
+          <span className="text-lg sm:text-2xl">{value}</span>
+          {max !== undefined && (
+            <span className="text-[10px] text-zinc-400 sm:text-xs">/ {max}</span>
+          )}
         </span>
       </CogBadge>
       <AmountStepper

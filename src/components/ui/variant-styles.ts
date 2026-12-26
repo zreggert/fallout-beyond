@@ -13,6 +13,8 @@ export const buttonVariants = {
     'rounded border border-zinc-700 px-4 py-2 text-zinc-300 hover:border-red-700 hover:text-red-300 disabled:opacity-40',
   stepper:
     'h-8 w-8 rounded border border-zinc-700 text-lg text-zinc-200 hover:border-green-700 disabled:opacity-30 disabled:hover:border-zinc-700',
+  stepperSmall:
+    'h-6 w-6 rounded border border-zinc-700 text-sm text-zinc-200 hover:border-green-700 disabled:opacity-30 disabled:hover:border-zinc-700',
   compact:
     'h-8 rounded border border-zinc-700 px-2 text-sm text-zinc-200 hover:border-green-700 disabled:opacity-30 disabled:hover:border-zinc-700',
 } as const

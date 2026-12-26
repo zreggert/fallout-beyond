@@ -10,6 +10,8 @@ type StepperProps = {
   onIncrease: () => void
   // Shown between the buttons in place of the value, e.g. an amount input.
   children?: ReactNode
+  // sm: smaller buttons and spacing, for tight spots like the hit locations.
+  size?: 'md' | 'sm'
 }
 
 // A number with - and + buttons. The caller decides the limits.
@@ -21,25 +23,35 @@ export function Stepper({
   onDecrease,
   onIncrease,
   children,
+  size = 'md',
 }: StepperProps) {
+  const small = size === 'sm'
+  const buttonClass = small ? buttonVariants.stepperSmall : buttonVariants.stepper
+
   return (
-    <div className="flex items-center gap-3">
+    <div className={`flex items-center ${small ? 'gap-1' : 'gap-3'}`}>
       <button
         type="button"
         onClick={onDecrease}
         disabled={!canDecrease}
         aria-label={`Lower ${label}`}
-        className={buttonVariants.stepper}
+        className={buttonClass}
       >
         -
       </button>
-      {children ?? <span className="w-6 text-center text-lg font-bold text-zinc-100">{value}</span>}
+      {children ?? (
+        <span
+          className={`w-6 text-center font-bold text-zinc-100 ${small ? 'text-sm' : 'text-lg'}`}
+        >
+          {value}
+        </span>
+      )}
       <button
         type="button"
         onClick={onIncrease}
         disabled={!canIncrease}
         aria-label={`Raise ${label}`}
-        className={buttonVariants.stepper}
+        className={buttonClass}
       >
         +
       </button>

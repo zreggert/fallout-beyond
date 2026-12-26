@@ -13,7 +13,8 @@ type SheetHeaderProps = {
 }
 
 // The top of the paper sheet: name on the left, XP and origin in the middle,
-// level in a cog on the right. Stacks on phones.
+// level in a cog on the right. On phones it stacks, and the level moves into
+// the name box.
 export function SheetHeader({ characterId, name, originName, level, xp }: SheetHeaderProps) {
   const nextLevelXp = xpForLevel(level + 1)
   const readyToLevel = xp >= nextLevelXp
@@ -22,7 +23,14 @@ export function SheetHeader({ characterId, name, originName, level, xp }: SheetH
     <header className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-center">
       <div className={sheetVariants.box}>
         <p className={sheetVariants.label}>Character name</p>
-        <h1 className="px-2 py-2 text-2xl font-bold text-green-400">{name}</h1>
+        <div className="flex items-center justify-between gap-2 px-2 py-2">
+          <h1 className="text-2xl font-bold text-green-400">{name}</h1>
+          {/* Phones only: the level sits in the name box. */}
+          <div className="flex items-center gap-1 sm:hidden">
+            <p className="text-xs font-semibold tracking-wide text-zinc-400 uppercase">Level</p>
+            <CogBadge size="sm">{level}</CogBadge>
+          </div>
+        </div>
       </div>
 
       <dl className="space-y-1">
@@ -38,7 +46,8 @@ export function SheetHeader({ characterId, name, originName, level, xp }: SheetH
         <HeaderField label="Origin">{originName}</HeaderField>
       </dl>
 
-      <div className="flex flex-col items-center gap-1 justify-self-center">
+      {/* sm and up: the level gets its own column, like the paper sheet. */}
+      <div className="hidden flex-col items-center gap-1 justify-self-center sm:flex">
         <CogBadge size="lg">{level}</CogBadge>
         <p className="text-xs font-semibold tracking-wide text-zinc-400 uppercase">Level</p>
       </div>

@@ -1,39 +1,33 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { SHEET_TABS, type SheetTabId } from './sheet-tab-list'
 
-export type SheetTab = {
-  id: string
-  label: string
-  content: ReactNode
-}
-
-// Holds the sheet's sections in two layouts with one set of components.
-// Below lg: a tab bar, and only the chosen tab's sections are shown.
-// lg and up: no tab bar. Every tab's wrapper becomes `display: contents`, so
-// its sections act as items of the page grid and place themselves on it.
-export function SheetTabs({ tabs }: { tabs: SheetTab[] }) {
-  const [activeId, setActiveId] = useState(tabs[0]?.id)
+// The sheet's tab bar (below lg) and the grid the panels sit in.
+// The chosen tab goes on the container as data-tab, and each SheetPanel shows
+// itself only when data-tab matches its own tab (see sheet-panel.tsx). From lg
+// up the tab bar is hidden and every panel shows. So the page can arrange
+// panels in any columns it likes, whichever tab they belong to.
+export function SheetTabs({ children }: { children: ReactNode }) {
+  const [activeTab, setActiveTab] = useState<SheetTabId>(SHEET_TABS[0].id)
 
   return (
     <div>
       <div
         role="tablist"
-        aria-label="sheet sections"
-        className="mb-4 flex overflow-auto border-b border-zinc-700 lg:hidden"
+        aria-label="Sheet sections"
+        className="mb-4 flex overflow-x-auto border-b border-zinc-700 lg:hidden"
       >
-        {tabs.map((tab) => {
-          const active = tab.id === activeId
+        {SHEET_TABS.map((tab) => {
+          const active = tab.id === activeTab
 
           return (
             <button
               key={tab.id}
               type="button"
               role="tab"
-              id={`tab-${tab.id}`}
               aria-selected={active}
-              aria-controls={`panel-${tab.id}`}
-              onClick={() => setActiveId(tab.id)}
+              onClick={() => setActiveTab(tab.id)}
               className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-semibold ${active ? 'border-green-500 text-green-300' : 'border-transparent text-zinc-400 hover:text-zinc-200'}`}
             >
               {tab.label}
@@ -41,18 +35,12 @@ export function SheetTabs({ tabs }: { tabs: SheetTab[] }) {
           )
         })}
       </div>
-      <div className="lg:grid lg:grid-cols-[4fr_4fr_3fr_4fr] lg:gap-4">
-        {tabs.map((tab) => (
-          <div
-            key={tab.id}
-            id={`panel-${tab.id}`}
-            role="tabpanel"
-            aria-labelledby={`tab-${tab.id}`}
-            className={`${tab.id === activeId ? 'flex' : 'hidden'} flex-col gap-4 lg:contents`}
-          >
-            {tab.content}
-          </div>
-        ))}
+
+      <div
+        data-tab={activeTab}
+        className="group flex flex-col gap-4 lg:grid lg:grid-cols-[4fr_5fr_6fr] lg:grid-rows-[auto_1fr_auto]"
+      >
+        {children}
       </div>
     </div>
   )
