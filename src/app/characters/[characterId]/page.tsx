@@ -78,10 +78,11 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
               <CombatStats special={sheet.special} />
             </SheetPanel>
             <SheetPanel title="Ammo" color="orange" tab="gear">
-              <AmmoTable ammo={sheet.ammo} />
+              <AmmoTable characterId={character.id} ammo={sheet.ammo} />
             </SheetPanel>
             <SheetPanel title="Gear" color="green" tab="gear" className="flex-1">
               <GearTable
+                characterId={character.id}
                 items={sheet.items}
                 carried={carriedWeight(sheet)}
                 max={carryWeight(sheet.special)}

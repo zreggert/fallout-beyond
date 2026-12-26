@@ -1,0 +1,84 @@
+'use client'
+
+import { useState, type FormEvent } from 'react'
+import { Dialog } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
+import { NumberField, TextField } from '@/components/ui/form-fields'
+import type { Item } from '@/domain/schema/sheet.schema'
+import { useSheetChange } from '../_hooks/use-sheet-change'
+
+type GearDialogProps = {
+  characterId: string
+  // The item to edit. Leave it out to add a new one.
+  item?: Item
+  onClose: () => void
+}
+
+// Add or edit one gear item. Like AmmoDialog, it's shown only while open, so
+// the fields always start from `item` (or empty).
+export function GearDialog({ characterId, item, onClose }: GearDialogProps) {
+  const [name, setName] = useState(item?.name ?? '')
+  const [quantityText, setQuantityText] = useState(String(item?.quantity ?? 1))
+  const [weightText, setWeightText] = useState(String(item?.weight ?? 0))
+  const [notes, setNotes] = useState(item?.notes ?? '')
+  const { save, isPending, error } = useSheetChange(characterId)
+
+  const quantity = Number(quantityText)
+  const weight = Number(weightText)
+  const canSave =
+    name.trim() !== '' &&
+    quantityText !== '' &&
+    Number.isInteger(quantity) &&
+    quantity >= 0 &&
+    weightText !== '' &&
+    weight >= 0
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!canSave) return
+
+    const entry = {
+      id: item?.id ?? crypto.randomUUID(),
+      name: name.trim(),
+      quantity,
+      weight,
+      notes: notes.trim(),
+    }
+    save(
+      item
+        ? { type: 'updateEntry', list: 'items', entry }
+        : { type: 'addEntry', list: 'items', entry },
+      onClose,
+    )
+  }
+
+  function remove() {
+    if (!item || !window.confirm(`Remove ${item.name}?`)) return
+    save({ type: 'removeEntry', list: 'items', id: item.id }, onClose)
+  }
+
+  return (
+    <Dialog open onClose={onClose} title={item ? 'Edit gear' : 'Add gear'}>
+      <form onSubmit={submit} className="space-y-3">
+        <TextField label="Item" value={name} onChange={setName} maxLength={200} required />
+        <div className="grid grid-cols-2 gap-3">
+          <NumberField label="Quantity" value={quantityText} onChange={setQuantityText} />
+          <NumberField
+            label="Weight (lbs. each)"
+            value={weightText}
+            onChange={setWeightText}
+            step="any"
+          />
+        </div>
+        <TextField label="Notes" value={notes} onChange={setNotes} maxLength={200} />
+        <DialogActions
+          isPending={isPending}
+          canSave={canSave}
+          error={error}
+          onCancel={onClose}
+          onDelete={item ? remove : undefined}
+        />
+      </form>
+    </Dialog>
+  )
+}

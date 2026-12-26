@@ -6,10 +6,13 @@ import type { LocationName } from '@/domain/rules/reference-data'
 import type { AdjustableField } from '@/domain/schema/sheet-changes.schema'
 import { changeCharacterAction } from '../../_actions/character-actions'
 
-// What a step changes: a sheet tracker, or one hit location's HP. It's the
-// sheet change without its amount; pressing - or + adds amount -1 or 1.
+// What a step changes: a sheet tracker, one hit location's HP, or how many of
+// an item or ammo there are. It's the sheet change without its amount;
+// pressing - or + adds amount -1 or 1.
 export type StepTarget =
-  { type: 'adjust'; field: AdjustableField } | { type: 'adjustLocationHp'; location: LocationName }
+  | { type: 'adjust'; field: AdjustableField }
+  | { type: 'adjustLocationHp'; location: LocationName }
+  | { type: 'adjustQuantity'; list: 'items' | 'ammo'; id: string }
 
 type OneStepTrackerProps = {
   characterId: string
