@@ -64,7 +64,7 @@ export const itemSchema = z.object({
 
 // A trait the player chose (Survivor and Vault Dweller choose theirs). For
 // Gifted, `attributes` holds the two attributes it raises.
-const traitChoiceSchema = z.object({
+export const traitChoiceSchema = z.object({
   id: z.enum(TRAIT_IDS),
   attributes: z.array(z.enum(SPECIAL_KEYS)).max(2).default([]),
 })

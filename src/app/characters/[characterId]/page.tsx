@@ -3,12 +3,14 @@ import { redirect } from 'next/navigation'
 import { isOriginId, originOrCustom } from '@/domain/rules/character-creation'
 import { carryWeight, maxHP, maxLuckPoints } from '@/domain/rules/derived-stats'
 import { carriedWeight } from '@/domain/rules/inventory'
+import { originCompletionNeeded } from '@/domain/rules/origin-completion'
 import { getOrigin } from '@/domain/rules/reference-data'
 import { characterTraits, traitEffects } from '@/domain/rules/traits'
 import { getMyCharacter } from '@/services/character-service'
 import { AmmoTable } from './_components/ammo-table'
 import { ArmorTable } from './_components/armor-table'
 import { CombatStats } from './_components/combat-stats'
+import { FinishOrigin } from './_components/finish-origin'
 import { GearTable } from './_components/gear-table'
 import { HealthPanel } from './_components/health-panel'
 import { NotesEditor } from './_components/notes-editor'
@@ -33,6 +35,8 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
   // What the character's traits change: worked out once here, passed to the panels.
   const origin = originOrCustom(character.origin)
   const traits = traitEffects(origin, sheet)
+  // Characters made before origin traits existed may still owe some choices.
+  const originNeeds = originCompletionNeeded(origin, sheet)
 
   return (
     <main className="min-h-screen bg-zinc-950 p-6">
@@ -50,6 +54,16 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
           />
         </div>
 
+        {originNeeds && (
+          <FinishOrigin
+            characterId={character.id}
+            origin={character.origin}
+            level={character.level}
+            xp={character.xp}
+            sheet={sheet}
+            needed={originNeeds}
+          />
+        )}
         <StatusStrip
           characterId={character.id}
           hpCurrent={sheet.hpCurrent}

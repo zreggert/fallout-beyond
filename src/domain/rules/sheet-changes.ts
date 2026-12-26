@@ -1,6 +1,7 @@
 import { originOrCustom } from './character-creation'
 import { maxHP, maxLuckPoints } from './derived-stats'
 import { traitEffects, type Immunity } from './traits'
+import { completeOrigin } from './origin-completion'
 import type { AdjustableField, SheetChange } from '@/domain/schema/sheet-changes.schema'
 import { characterSheetSchema } from '@/domain/schema/sheet.schema'
 import type { Ammo, Armor, CharacterSheet, Item, Weapon } from '@/domain/schema/sheet.schema'
@@ -215,6 +216,9 @@ export function applyChange(state: CharacterState, change: SheetChange): ChangeR
         },
       )
     }
+
+    case 'completeOrigin':
+      return completeOrigin(state, change)
 
     case 'setEquipped': {
       const piece = state.sheet.armor.find((p) => p.id === change.id)

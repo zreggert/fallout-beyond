@@ -1,6 +1,14 @@
 import { z } from 'zod'
-import { ammoSchema, armorSchema, itemSchema, weaponSchema } from './sheet.schema'
-import { LOCATION_NAMES, TEXT_LIMITS } from '../rules/reference-data'
+import {
+  ammoSchema,
+  armorSchema,
+  itemSchema,
+  perkSchema,
+  traitChoiceSchema,
+  weaponSchema,
+} from './sheet.schema'
+import { LOCATION_NAMES, SKILL_NAMES, TEXT_LIMITS } from '../rules/reference-data'
+import { ARM_ATTACHMENTS } from '../rules/traits'
 
 // The edits a player can make during play. Anything not listed here, like
 // changing S.P.E.C.I.A.L. or level, can't be sent at all. applyChange in
@@ -62,6 +70,17 @@ export const sheetChangeSchema = z.discriminatedUnion('type', [
     type: z.literal('removeEntry'),
     list: z.enum(['weapons', 'armor', 'items', 'ammo']),
     id: z.uuid(),
+  }),
+  // A one-time catch-up for characters finished before origin traits existed:
+  // the trait choices and attachments their origin now asks for, the tag
+  // skills they're owed, and a Survivor's extra perk. origin-completion.ts
+  // checks it and refuses it once the origin is complete.
+  z.object({
+    type: z.literal('completeOrigin'),
+    traitChoices: z.array(traitChoiceSchema).max(2),
+    armAttachments: z.array(z.enum(ARM_ATTACHMENTS)).max(3),
+    newTags: z.array(z.enum(SKILL_NAMES)).max(3),
+    extraPerk: perkSchema.pick({ id: true, name: true, notes: true }).nullable(),
   }),
 ])
 

@@ -14,6 +14,9 @@ type TraitPickerProps = {
   origin: OriginId
   sheet: CharacterSheet
   onChange: (changes: Pick<CharacterSheet, 'traitChoices' | 'armAttachments'>) => void
+  // The wizard warns that changing traits resets attributes and skills. The
+  // sheet's Finish your origin dialog doesn't reset anything, so it hides it.
+  showResetNote?: boolean
 }
 
 const OPTION =
@@ -22,7 +25,7 @@ const OPTION =
 // The origin's traits on the Origin step: the fixed ones to read, or the
 // choices (Survivor, Vault Dweller), plus Gifted's attributes and Mister
 // Handy's arm attachments.
-export function TraitPicker({ origin, sheet, onChange }: TraitPickerProps) {
+export function TraitPicker({ origin, sheet, onChange, showResetNote = true }: TraitPickerProps) {
   const rule = ORIGIN_TRAITS[origin]
   const { armAttachments } = traitEffects(origin, sheet)
   const { traitChoices } = sheet
@@ -135,7 +138,7 @@ export function TraitPicker({ origin, sheet, onChange }: TraitPickerProps) {
         </fieldset>
       )}
 
-      {'choose' in rule && (
+      {showResetNote && 'choose' in rule && (
         <p className="text-xs text-zinc-500">
           Changing your traits after S.P.E.C.I.A.L. resets your attributes and skills.
         </p>
