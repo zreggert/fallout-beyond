@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, type FormEvent } from 'react'
+import { useState, useTransition, type SubmitEvent } from 'react'
 import { buttonVariants, fieldVariants } from '@/components/ui/variant-styles'
 import { changeCharacterAction } from '../../_actions/character-actions'
 
@@ -20,7 +20,7 @@ export function XpEarned({ characterId, xp }: XpEarnedProps) {
   const amount = Number(amountText)
   const amountIsValid = Number.isInteger(amount) && amount !== 0
 
-  function addXp(event: FormEvent<HTMLFormElement>) {
+  function addXp(event: SubmitEvent<HTMLFormElement>) {
     // Stop the browser's own form submit, which would reload the page.
     event.preventDefault()
     if (!amountIsValid) return

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Dialog } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { NumberField, TextField } from '@/components/ui/form-fields'
@@ -25,7 +25,7 @@ export function AmmoDialog({ characterId, ammo, onClose }: AmmoDialogProps) {
   const canSave =
     caliber.trim() !== '' && quantityText !== '' && Number.isInteger(quantity) && quantity >= 0
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!canSave) return
     const entry = { id: ammo?.id ?? crypto.randomUUID(), caliber: caliber.trim(), quantity }

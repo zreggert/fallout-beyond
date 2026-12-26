@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Dialog } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { NumberField, TextField } from '@/components/ui/form-fields'
@@ -33,7 +33,7 @@ export function GearDialog({ characterId, item, onClose }: GearDialogProps) {
     weightText !== '' &&
     weight >= 0
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!canSave) return
 
