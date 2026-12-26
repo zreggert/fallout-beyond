@@ -57,8 +57,9 @@ export function SkillsStep({ origin, sheet, onChange }: SkillsStepProps) {
         {SKILLS.map((skill) => {
           const tagged = sheet.tags.includes(skill.name)
           const automatic = autoTags.includes(skill.name)
+          const blocked = blockedSkills.includes(skill.name)
           const rank = sheet.skills[skill.name]
-          const { min, max } = skillLimits(sheet, skill.name)
+          const { min, max } = skillLimits(origin, sheet, skill.name)
 
           return (
             <li key={skill.name} className="flex items-center justify-between gap-4 py-2">
@@ -66,7 +67,7 @@ export function SkillsStep({ origin, sheet, onChange }: SkillsStepProps) {
                 <input
                   type="checkbox"
                   checked={tagged}
-                  disabled={automatic || (!tagged && tagsFull)}
+                  disabled={automatic || blocked || (!tagged && tagsFull)}
                   onChange={() => onChange(toggleTag(origin, sheet, skill.name))}
                   className="accent-green-500"
                 />
@@ -75,9 +76,7 @@ export function SkillsStep({ origin, sheet, onChange }: SkillsStepProps) {
                 </span>
                 <span className="text-xs text-zinc-500">{skill.attr}</span>
                 {automatic && <span className="text-xs text-zinc-500">(from your trait)</span>}
-                {blockedSkills.includes(skill.name) && (
-                  <span className="text-xs text-amber-300">(needs the Pincer)</span>
-                )}
+                {blocked && <span className="text-xs text-amber-300">(needs the Pincer)</span>}
               </label>
               <div className="flex items-center gap-3">
                 <Stepper

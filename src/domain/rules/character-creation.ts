@@ -114,12 +114,18 @@ export function skillPointsLeft(sheet: CharacterSheet): number {
   return skillPointsTotal(sheet) - (totalRanks - freeRanks)
 }
 
-// The lowest and highest a skill can be set to during creation.
-// A tagged skill can't drop below its free bonus.
-export function skillLimits(sheet: CharacterSheet, skill: SkillName): { min: number; max: number } {
+// The lowest and highest a skill can be set to during creation. A tagged
+// skill can't drop below its free bonus, and a skill the character can't use
+// (Mister Handy without the Pincer) can't have ranks at all.
+export function skillLimits(
+  originId: OriginId,
+  sheet: CharacterSheet,
+  skill: SkillName,
+): { min: number; max: number } {
+  const blocked = traitEffects(originId, sheet).blockedSkills.includes(skill)
   return {
     min: sheet.tags.includes(skill) ? CREATION_RULES.tagBonus : 0,
-    max: CREATION_RULES.creationSkillMax,
+    max: blocked ? 0 : CREATION_RULES.creationSkillMax,
   }
 }
 
@@ -143,6 +149,7 @@ export function toggleTag(
   }
 
   if (sheet.tags.length >= tagsAllowed(originId, sheet)) return sheet
+  if (traitEffects(originId, sheet).blockedSkills.includes(skill)) return sheet
 
   return {
     ...sheet,
@@ -212,7 +219,7 @@ export function validateStep(step: number, draft: CreationDraft): string | null 
       if (!isOriginId(origin)) return 'Choose an origin first'
       const allowed = tagsAllowed(origin, sheet)
       if (sheet.tags.length !== allowed) return `Tag exactly ${allowed} skills`
-      const { autoTags, limitedTags } = traitEffects(origin, sheet)
+      const { autoTags, limitedTags, blockedSkills } = traitEffects(origin, sheet)
       for (const skill of autoTags) {
         if (!sheet.tags.includes(skill)) return `${skill} must be one of your tag skills`
       }
@@ -223,8 +230,12 @@ export function validateStep(step: number, draft: CreationDraft): string | null 
           return `Tag at least one of ${list.join(', ')}`
         }
       }
+      for (const skill of blockedSkills) {
+        if (sheet.tags.includes(skill)) return `${skill} can't be tagged without the Pincer`
+        if (sheet.skills[skill] > 0) return `${skill} can't have ranks without the Pincer`
+      }
       for (const skill of SKILL_NAMES) {
-        const { min, max } = skillLimits(sheet, skill)
+        const { min, max } = skillLimits(origin, sheet, skill)
         const rank = sheet.skills[skill]
         if (rank < min || rank > max) return `${skill} must be between ${min} and ${max}`
       }

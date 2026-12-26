@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createEmptySheet,
   perksRequired,
+  skillLimits,
   specialLimits,
   startingSkills,
   startingSpecial,
@@ -76,6 +77,35 @@ describe('tags with traits', () => {
     expect(validateStep(2, draft('brotherhood', sheet))).toBe(
       'Tag at least one of Energy Weapons, Science, Repair',
     )
+  })
+})
+
+describe('Mister Handy skills', () => {
+  const noPincer = makeSheet({ armAttachments: ['Buzz-Saw', 'Flamer', 'Laser Emitter'] })
+  const withPincer = makeSheet({ armAttachments: ['Pincer', 'Flamer', 'Laser Emitter'] })
+
+  it('blocks ranks and tags in Lockpick, Repair and Throwing without the Pincer', () => {
+    expect(skillLimits('mister-handy', noPincer, 'Lockpick')).toEqual({ min: 0, max: 0 })
+    expect(toggleTag('mister-handy', noPincer, 'Repair')).toBe(noPincer)
+
+    const tagged = makeSheet({ ...noPincer, tags: ['Lockpick', 'Sneak', 'Speech'] })
+    expect(validateStep(2, draft('mister-handy', tagged))).toBe(
+      "Lockpick can't be tagged without the Pincer",
+    )
+
+    const ranked = makeSheet({
+      ...noPincer,
+      tags: ['Sneak', 'Speech', 'Barter'],
+      skills: { ...noPincer.skills, Throwing: 1 },
+    })
+    expect(validateStep(2, draft('mister-handy', ranked))).toBe(
+      "Throwing can't have ranks without the Pincer",
+    )
+  })
+
+  it('allows those skills with the Pincer', () => {
+    expect(skillLimits('mister-handy', withPincer, 'Lockpick')).toEqual({ min: 0, max: 3 })
+    expect(toggleTag('mister-handy', withPincer, 'Repair').tags).toContain('Repair')
   })
 })
 
