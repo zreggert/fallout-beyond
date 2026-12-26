@@ -2,11 +2,13 @@
 
 import { useState, useTransition } from 'react'
 import { Stepper } from '@/components/ui/stepper'
-import { fieldVariants } from '@/components/ui/variant-styles'
+import { fieldVariants, sheetVariants } from '@/components/ui/variant-styles'
 import type { AdjustableField } from '@/domain/schema/sheet-changes.schema'
-import { changeCharacterAction } from '../_actions/character-actions'
+import { changeCharacterAction } from '../../_actions/character-actions'
+import { CogBadge } from './cog-badge'
+import { type BannerColor, SheetBanner } from './sheet-banner'
 
-type StatusTrackersProps = {
+type StatusStripProps = {
   characterId: string
   hpCurrent: number
   maxHp: number
@@ -14,75 +16,86 @@ type StatusTrackersProps = {
   maxLuck: number
   rads: number
   caps: number
-  xp: number
-  nextLevelXp: number
 }
 
-// The Status section of the sheet: HP, Luck, Rads, Caps and XP, each with an
-// amount box and -/+ buttons. Values come from the page, which re-renders
+// The trackers that change most during play, always shown under the header:
+// HP, Luck Points, Rads and Caps. Values come from the page, which re-renders
 // with the saved character after every change.
-export function StatusTrackers(props: StatusTrackersProps) {
+export function StatusStrip(props: StatusStripProps) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      <Tracker
+    <section
+      aria-label="Status"
+      className={`grid grid-cols-2 gap-4 p-3 sm:grid-cols-4 ${sheetVariants.box}`}
+    >
+      <StatusTracker
         characterId={props.characterId}
         field="hpCurrent"
         label="HP"
+        color="green"
         value={props.hpCurrent}
         max={props.maxHp}
       />
-      <Tracker
+      <StatusTracker
         characterId={props.characterId}
         field="luckCurrent"
         label="Luck Points"
+        color="violet"
         value={props.luckCurrent}
         max={props.maxLuck}
       />
-      <Tracker characterId={props.characterId} field="rads" label="Rads" value={props.rads} />
-      <Tracker characterId={props.characterId} field="caps" label="Caps" value={props.caps} />
-      <Tracker
+      <StatusTracker
         characterId={props.characterId}
-        field="xp"
-        label="XP"
-        value={props.xp}
-        target={props.nextLevelXp}
+        field="rads"
+        label="Rads"
+        color="amber"
+        value={props.rads}
       />
-    </div>
+      <StatusTracker
+        characterId={props.characterId}
+        field="caps"
+        label="Caps"
+        color="rose"
+        value={props.caps}
+      />
+    </section>
   )
 }
 
-type TrackerProps = {
+type StatusTrackerProps = {
   characterId: string
   field: AdjustableField
   label: string
+  color: BannerColor
   value: number
   // A ceiling: "+" is disabled once value reaches it.
   max?: number
-  // A goal to show, like XP for the next level. Doesn't limit the value.
-  target?: number
 }
 
-// One tracker. Type an amount (default 1), then - or + applies it.
-function Tracker({ characterId, field, label, value, max, target }: TrackerProps) {
+// One tracker: a banner, the value in a cog, and - [amount] + below it.
+function StatusTracker({ characterId, field, label, color, value, max }: StatusTrackerProps) {
   const controls = useTrackerChange(characterId, field)
-  const shownLimit = max ?? target
 
   return (
-    <div className="rounded border border-zinc-800 p-2 text-center">
-      <p className="text-xs text-zinc-500">{label}</p>
-      <p className={`font-bold text-zinc-100 ${controls.isPending ? 'opacity-50' : ''}`}>
-        {shownLimit === undefined ? value : `${value} / ${shownLimit}`}
-      </p>
-      <div className="mt-2 flex justify-center">
-        <AmountStepper
-          label={label}
-          controls={controls}
-          canDecrease={value > 0}
-          canIncrease={max === undefined || value < max}
-        />
-      </div>
+    <div className="flex flex-col items-center gap-2">
+      <SheetBanner color={color} as="p">
+        {label}
+      </SheetBanner>
+      <CogBadge size="lg">
+        <span
+          className={`flex flex-col items-center leading-none ${controls.isPending ? 'opacity-50' : ''}`}
+        >
+          <span className="text-2xl">{value}</span>
+          {max !== undefined && <span className="text-xs text-zinc-400">/ {max}</span>}
+        </span>
+      </CogBadge>
+      <AmountStepper
+        label={label}
+        controls={controls}
+        canDecrease={value > 0}
+        canIncrease={max === undefined || value < max}
+      />
       {controls.error && (
-        <p role="alert" className="mt-1 text-xs text-red-400">
+        <p role="alert" className="text-center text-xs text-red-400">
           {controls.error}
         </p>
       )}
@@ -90,8 +103,8 @@ function Tracker({ characterId, field, label, value, max, target }: TrackerProps
   )
 }
 
-// The state and save logic every tracker shares: the amount being typed, the pending
-// save, and the last error.
+// The state and save logic each tracker needs: the amount being typed, the
+// pending save, and the last error.
 function useTrackerChange(characterId: string, field: AdjustableField) {
   const [amountText, setAmountText] = useState('1')
   const [error, setError] = useState<string | null>(null)
