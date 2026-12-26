@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "character_events": {
+            "catalog_entries": {
+                  Row: {
+                    "created_at": string,"created_by": string,"data": NonNullable<Json>,"id": string,"kind": string,"name": string,"name_key": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string,"data": NonNullable<Json>,"id"?: string,"kind": string,"name": string,"name_key"?: never
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"data"?: NonNullable<Json>,"id"?: string,"kind"?: string,"name"?: string,"name_key"?: never
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "catalog_entries_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"character_events": {
                   Row: {
                     "actor_id": string | null,"character_id": string,"created_at": string,"id": string,"new_value": Json | null,"old_value": Json | null,"path": string,"type": string
                   }
