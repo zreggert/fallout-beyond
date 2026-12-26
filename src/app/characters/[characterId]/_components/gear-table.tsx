@@ -21,7 +21,7 @@ type GearTableProps = {
 // Which dialog is open: { } to add an item, { item } to edit one, or none.
 type Editing = { item?: Item } | null
 
-// The gear table from the paper sheet: each item, how many, and their weight,
+// The gear table from the paper sheet: each item, its notes, how many, and their weight,
 // then the current and maximum carry weight. Click an item to edit or delete
 // it; -/+ uses one up or picks one up.
 export function GearTable({ characterId, items, suggestions, carried, max }: GearTableProps) {
@@ -33,6 +33,7 @@ export function GearTable({ characterId, items, suggestions, carried, max }: Gea
         <thead className={sheetVariants.tableHead}>
           <tr>
             <th className="px-2 py-1">Item</th>
+            <th className="px-2 py-1">Notes</th>
             <th className="px-2 py-1 text-center">Qty</th>
             <th className="px-2 py-1 text-right">Lbs.</th>
           </tr>
@@ -40,7 +41,7 @@ export function GearTable({ characterId, items, suggestions, carried, max }: Gea
         <tbody className="divide-y divide-zinc-800 text-zinc-300">
           {items.length === 0 && (
             <tr>
-              <td colSpan={3} className="px-2 py-1 text-zinc-500">
+              <td colSpan={4} className="px-2 py-1 text-zinc-500">
                 No gear yet.
               </td>
             </tr>
@@ -51,12 +52,12 @@ export function GearTable({ characterId, items, suggestions, carried, max }: Gea
                 <button
                   type="button"
                   onClick={() => setEditing({ item })}
-                  title={item.notes || undefined}
-                  className="text-left text-zinc-100 hover:text-green-300"
+                  className="cursor-pointer text-left text-zinc-100 hover:text-green-300"
                 >
                   {item.name}
                 </button>
               </td>
+              <td className="px-2 py-1 text-zinc-400">{item.notes}</td>
               <td className="px-2 py-1">
                 <div className="flex justify-center">
                   <OneStepTracker
