@@ -3,7 +3,7 @@
 import { useState, type SubmitEvent } from 'react'
 import { Dialog } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
-import { NumberField, SelectField, TextField } from '@/components/ui/form-fields'
+import { CheckboxField, NumberField, SelectField, TextField } from '@/components/ui/form-fields'
 import {
   DAMAGE_TYPES,
   RANGES,
@@ -42,6 +42,8 @@ export function WeaponDialog({ characterId, weapon, onClose }: WeaponDialogProps
   const [qualities, setQualities] = useState(weapon?.qualities ?? '')
   const [ammo, setAmmo] = useState(weapon?.ammo ?? '')
   const [weightText, setWeightText] = useState(String(weapon?.weight ?? 0))
+  // Only asked when adding: whether the group's suggestions get a copy.
+  const [share, setShare] = useState(true)
   const { save, isPending, error } = useSheetChange(characterId)
 
   const weight = Number(weightText)
@@ -70,12 +72,8 @@ export function WeaponDialog({ characterId, weapon, onClose }: WeaponDialogProps
       ammo: ammo.trim(),
       weight,
     }
-    save(
-      weapon
-        ? { type: 'updateEntry', list: 'weapons', entry }
-        : { type: 'addEntry', list: 'weapons', entry },
-      onClose,
-    )
+    if (weapon) save({ type: 'updateEntry', list: 'weapons', entry }, onClose)
+    else save({ type: 'addEntry', list: 'weapons', entry }, onClose, { share })
   }
 
   function remove() {
@@ -124,6 +122,9 @@ export function WeaponDialog({ characterId, weapon, onClose }: WeaponDialogProps
             step="any"
           />
         </div>
+        {!weapon && (
+          <CheckboxField label="Share with the group" checked={share} onChange={setShare} />
+        )}
         <DialogActions
           isPending={isPending}
           canSave={canSave}

@@ -27,6 +27,9 @@ export type SaveStepInput = z.input<typeof saveStepSchema>
 export const changeCharacterSchema = z.object({
   id: z.uuid(),
   change: sheetChangeSchema,
+  // Also share a new weapon, armor, gear or ammo entry with the group. Only
+  // addEntry changes are shared; for anything else it's ignored.
+  share: z.boolean().default(false),
 })
 
 export type ChangeCharacterInput = z.input<typeof changeCharacterSchema>

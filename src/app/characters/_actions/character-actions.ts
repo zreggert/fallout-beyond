@@ -10,6 +10,7 @@ import {
   finishCreation,
   saveCreationStep,
 } from '@/services/character-service'
+import { shareEntry } from '@/services/catalog-service'
 import type { CharacterResult } from '@/services/_types/character-service.types'
 import {
   changeCharacterSchema,
@@ -81,7 +82,20 @@ export async function changeCharacterAction(input: ChangeCharacterInput): Promis
   const parsed = changeCharacterSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) }
 
-  const result = await changeMyCharacter(parsed.data.id, parsed.data.change)
-  if (result.ok) revalidatePath(`/characters/${parsed.data.id}`)
+  const { id, change, share } = parsed.data
+  const result = await changeMyCharacter(id, change)
+  if (!result.ok) return result
+
+  // The sheet is saved first. If sharing fails, the entry is still on the
+  // sheet, so the save counts as done and the error is only logged.
+  if (share && change.type === 'addEntry') {
+    try {
+      await shareEntry(change)
+    } catch (error) {
+      console.error(error)
+    }
+  }
+
+  revalidatePath(`/characters/${id}`)
   return result
 }

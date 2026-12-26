@@ -3,7 +3,7 @@
 import { useState, type SubmitEvent } from 'react'
 import { Dialog } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
-import { NumberField, TextField } from '@/components/ui/form-fields'
+import { CheckboxField, NumberField, TextField } from '@/components/ui/form-fields'
 import type { Item } from '@/domain/schema/sheet.schema'
 import { useSheetChange } from '../_hooks/use-sheet-change'
 
@@ -21,6 +21,8 @@ export function GearDialog({ characterId, item, onClose }: GearDialogProps) {
   const [quantityText, setQuantityText] = useState(String(item?.quantity ?? 1))
   const [weightText, setWeightText] = useState(String(item?.weight ?? 0))
   const [notes, setNotes] = useState(item?.notes ?? '')
+  // Only asked when adding: whether the group's suggestions get a copy.
+  const [share, setShare] = useState(true)
   const { save, isPending, error } = useSheetChange(characterId)
 
   const quantity = Number(quantityText)
@@ -44,12 +46,8 @@ export function GearDialog({ characterId, item, onClose }: GearDialogProps) {
       weight,
       notes: notes.trim(),
     }
-    save(
-      item
-        ? { type: 'updateEntry', list: 'items', entry }
-        : { type: 'addEntry', list: 'items', entry },
-      onClose,
-    )
+    if (item) save({ type: 'updateEntry', list: 'items', entry }, onClose)
+    else save({ type: 'addEntry', list: 'items', entry }, onClose, { share })
   }
 
   function remove() {
@@ -71,6 +69,9 @@ export function GearDialog({ characterId, item, onClose }: GearDialogProps) {
           />
         </div>
         <TextField label="Notes" value={notes} onChange={setNotes} maxLength={200} />
+        {!item && (
+          <CheckboxField label="Share with the group" checked={share} onChange={setShare} />
+        )}
         <DialogActions
           isPending={isPending}
           canSave={canSave}

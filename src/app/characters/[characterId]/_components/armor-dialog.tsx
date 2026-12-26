@@ -35,6 +35,8 @@ export function ArmorDialog({ characterId, armor, locationNames, onClose }: Armo
   // Only asked when adding. After that, the Worn checkbox in the table
   // changes it.
   const [equipped, setEquipped] = useState(armor?.equipped ?? true)
+  // Only asked when adding: whether the group's suggestions get a copy.
+  const [share, setShare] = useState(true)
   const { save, isPending, error } = useSheetChange(characterId)
 
   const weight = Number(weightText)
@@ -61,12 +63,8 @@ export function ArmorDialog({ characterId, armor, locationNames, onClose }: Armo
       weight,
       equipped: armor ? armor.equipped : equipped,
     }
-    save(
-      armor
-        ? { type: 'updateEntry', list: 'armor', entry }
-        : { type: 'addEntry', list: 'armor', entry },
-      onClose,
-    )
+    if (armor) save({ type: 'updateEntry', list: 'armor', entry }, onClose)
+    else save({ type: 'addEntry', list: 'armor', entry }, onClose, { share })
   }
 
   function remove() {
@@ -99,6 +97,9 @@ export function ArmorDialog({ characterId, armor, locationNames, onClose }: Armo
           <NumberField label="Rad. DR" value={radiationText} onChange={setRadiationText} />
         </div>
         {!armor && <CheckboxField label="Wearing it" checked={equipped} onChange={setEquipped} />}
+        {!armor && (
+          <CheckboxField label="Share with the group" checked={share} onChange={setShare} />
+        )}
         <DialogActions
           isPending={isPending}
           canSave={canSave}

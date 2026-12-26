@@ -9,11 +9,16 @@ export function useSheetChange(characterId: string) {
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
-  // onSaved runs only when the save worked, e.g. to close a dialog.
-  function save(change: SheetChange, onSaved?: () => void) {
+  // onSaved runs only when the save worked, e.g. to close a dialog. share
+  // also adds a new weapon, armor, gear or ammo entry to the group's list.
+  function save(change: SheetChange, onSaved?: () => void, options?: { share?: boolean }) {
     setError(null)
     startTransition(async () => {
-      const result = await changeCharacterAction({ id: characterId, change })
+      const result = await changeCharacterAction({
+        id: characterId,
+        change,
+        share: options?.share,
+      })
       if (result.ok) onSaved?.()
       else setError(result.error)
     })
