@@ -8,6 +8,7 @@ import { findTemplate } from '@/domain/rules/catalog'
 import type { ItemTemplate } from '@/domain/schema/catalog.schema'
 import type { Item } from '@/domain/schema/sheet.schema'
 import { useSheetChange } from '../_hooks/use-sheet-change'
+import { isCount, isWeight } from '../_utils/number-text'
 
 type GearDialogProps = {
   characterId: string
@@ -31,13 +32,7 @@ export function GearDialog({ characterId, item, suggestions = [], onClose }: Gea
 
   const quantity = Number(quantityText)
   const weight = Number(weightText)
-  const canSave =
-    name.trim() !== '' &&
-    quantityText !== '' &&
-    Number.isInteger(quantity) &&
-    quantity >= 0 &&
-    weightText !== '' &&
-    weight >= 0
+  const canSave = name.trim() !== '' && isCount(quantityText) && isWeight(weightText)
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()

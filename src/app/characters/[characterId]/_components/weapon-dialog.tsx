@@ -16,6 +16,7 @@ import { findTemplate } from '@/domain/rules/catalog'
 import type { WeaponTemplate } from '@/domain/schema/catalog.schema'
 import type { Weapon } from '@/domain/schema/sheet.schema'
 import { useSheetChange } from '../_hooks/use-sheet-change'
+import { isCount, isWeight } from '../_utils/number-text'
 
 type WeaponDialogProps = {
   characterId: string
@@ -24,12 +25,6 @@ type WeaponDialogProps = {
   // The group's shared weapons, offered by name when adding. Ignored when editing.
   suggestions?: WeaponTemplate[]
   onClose: () => void
-}
-
-// True when a NumberField holds a whole number of 0 or more.
-function isCount(text: string) {
-  const value = Number(text)
-  return text !== '' && Number.isInteger(value) && value >= 0
 }
 
 // Add or edit one weapon. Like the other editors, it's shown only while open,
@@ -61,8 +56,7 @@ export function WeaponDialog({
     damageType !== '' &&
     isCount(damageText) &&
     isCount(fireRateText) &&
-    weightText !== '' &&
-    weight >= 0
+    isWeight(weightText)
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()

@@ -1,10 +1,9 @@
 'use client'
 
-import { useState, useTransition } from 'react'
 import { Stepper } from '@/components/ui/stepper'
 import { fieldVariants, sheetVariants } from '@/components/ui/variant-styles'
 import type { AdjustableField } from '@/domain/schema/sheet-changes.schema'
-import { changeCharacterAction } from '../../_actions/character-actions'
+import { useTrackerChange, type TrackerControls } from '../_hooks/use-tracker-change'
 import { CogBadge } from './cog-badge'
 import { type BannerColor, SheetBanner } from './sheet-banner'
 
@@ -121,39 +120,6 @@ function StatusTracker({
     </div>
   )
 }
-
-// The state and save logic each tracker needs: the amount being typed, the
-// pending save, and the last error.
-function useTrackerChange(characterId: string, field: AdjustableField) {
-  const [amountText, setAmountText] = useState('1')
-  const [error, setError] = useState<string | null>(null)
-  const [isPending, startTransition] = useTransition()
-
-  // The box holds text so it can be empty while typing; the buttons stay disabled
-  // until it's a whole number of at least 1.
-  const amount = Number(amountText)
-  const amountIsValid = Number.isInteger(amount) && amount >= 1
-
-  function updateAmount(text: string) {
-    setAmountText(text)
-    setError(null)
-  }
-
-  function change(direction: 1 | -1) {
-    setError(null)
-    startTransition(async () => {
-      const result = await changeCharacterAction({
-        id: characterId,
-        change: { type: 'adjust', field, amount: direction * amount },
-      })
-      if (!result.ok) setError(result.error)
-    })
-  }
-
-  return { amountText, amountIsValid, error, isPending, updateAmount, change }
-}
-
-type TrackerControls = ReturnType<typeof useTrackerChange>
 
 type AmountStepperProps = {
   label: string

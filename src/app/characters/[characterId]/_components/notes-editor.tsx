@@ -1,24 +1,23 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
 import { buttonVariants, fieldVariants } from '@/components/ui/variant-styles'
 import { TEXT_LIMITS } from '@/domain/rules/reference-data'
-import { changeCharacterAction } from '../../_actions/character-actions'
+import { useSheetChange } from '../_hooks/use-sheet-change'
 
 type NotesEditorProps = {
   characterId: string
   notes: string
 }
 
-type SaveStatus = { kind: 'saved' } | { kind: 'error'; message: string } | null
-
 // The sheet's notes box. Saves only when save is clicked, so each save is one
 // event in the history.
 export function NotesEditor({ characterId, notes }: NotesEditorProps) {
   const [draft, setDraft] = useState(notes)
   const [lastSeenNotes, setLastSeenNotes] = useState(notes)
-  const [status, setStatus] = useState<SaveStatus>(null)
-  const [isPending, startTransition] = useTransition()
+  // True after a save worked, until the next edit. Errors come from the hook.
+  const [saved, setSaved] = useState(false)
+  const { save: saveChange, isPending, error, clearError } = useSheetChange(characterId)
 
   // The saved notes changed (our own save, or someone else's edit). If there
   // are no saved edits here, show the new text; otherwise keep what's typed.
@@ -30,14 +29,8 @@ export function NotesEditor({ characterId, notes }: NotesEditorProps) {
   const hasChanges = draft !== notes
 
   function save() {
-    setStatus(null)
-    startTransition(async () => {
-      const result = await changeCharacterAction({
-        id: characterId,
-        change: { type: 'setNotes', notes: draft },
-      })
-      setStatus(result.ok ? { kind: 'saved' } : { kind: 'error', message: result.error })
-    })
+    setSaved(false)
+    saveChange({ type: 'setNotes', notes: draft }, () => setSaved(true))
   }
 
   return (
@@ -46,7 +39,8 @@ export function NotesEditor({ characterId, notes }: NotesEditorProps) {
         value={draft}
         onChange={(event) => {
           setDraft(event.target.value)
-          setStatus(null)
+          setSaved(false)
+          clearError()
         }}
         maxLength={TEXT_LIMITS.notes}
         rows={6}
@@ -63,10 +57,10 @@ export function NotesEditor({ characterId, notes }: NotesEditorProps) {
         >
           {isPending ? 'Saving...' : 'Save notes'}
         </button>
-        {status?.kind === 'saved' && !hasChanges && <p className="text-sm text-zinc-400">Saved</p>}
-        {status?.kind === 'error' && (
+        {saved && !hasChanges && <p className="text-sm text-zinc-400">Saved</p>}
+        {error && (
           <p role="alert" className="text-sm text-red-400">
-            {status.message}
+            {error}
           </p>
         )}
         {hasChanges && !isPending && <p className="text-sm text-zinc-500">Unsaved</p>}

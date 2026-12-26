@@ -7,6 +7,7 @@ import { CheckboxField, NumberField, TextField } from '@/components/ui/form-fiel
 import type { AmmoTemplate } from '@/domain/schema/catalog.schema'
 import type { Ammo } from '@/domain/schema/sheet.schema'
 import { useSheetChange } from '../_hooks/use-sheet-change'
+import { isCount } from '../_utils/number-text'
 
 type AmmoDialogProps = {
   characterId: string
@@ -28,8 +29,7 @@ export function AmmoDialog({ characterId, ammo, suggestions = [], onClose }: Amm
   const { save, isPending, error } = useSheetChange(characterId)
 
   const quantity = Number(quantityText)
-  const canSave =
-    caliber.trim() !== '' && quantityText !== '' && Number.isInteger(quantity) && quantity >= 0
+  const canSave = caliber.trim() !== '' && isCount(quantityText)
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()

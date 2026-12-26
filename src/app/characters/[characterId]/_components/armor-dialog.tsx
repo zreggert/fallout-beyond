@@ -9,6 +9,7 @@ import { findTemplate } from '@/domain/rules/catalog'
 import type { ArmorTemplate } from '@/domain/schema/catalog.schema'
 import type { Armor } from '@/domain/schema/sheet.schema'
 import { useSheetChange } from '../_hooks/use-sheet-change'
+import { isCount, isWeight } from '../_utils/number-text'
 
 type ArmorDialogProps = {
   characterId: string
@@ -19,12 +20,6 @@ type ArmorDialogProps = {
   // The group's shared armor, offered by name when adding. Ignored when editing.
   suggestions?: ArmorTemplate[]
   onClose: () => void
-}
-
-// True when a NumberField holds a whole number of 0 or more.
-function isCount(text: string) {
-  const value = Number(text)
-  return text !== '' && Number.isInteger(value) && value >= 0
 }
 
 // Add or edit one piece of armor. Like the other editors, it's shown only
@@ -56,8 +51,7 @@ export function ArmorDialog({
     isCount(physicalText) &&
     isCount(energyText) &&
     isCount(radiationText) &&
-    weightText !== '' &&
-    weight >= 0
+    isWeight(weightText)
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
