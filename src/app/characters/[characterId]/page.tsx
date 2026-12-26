@@ -2,14 +2,16 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { isOriginId } from '@/domain/rules/character-creation'
 import { maxHP } from '@/domain/rules/derived-stats'
-import { SKILLS, getOrigin } from '@/domain/rules/reference-data'
+import { getOrigin } from '@/domain/rules/reference-data'
 import { getMyCharacter } from '@/services/character-service'
 import { NotesEditor } from '../_components/notes-editor'
 import { CombatStats } from './_components/combat-stats'
 import { HealthPanel } from './_components/health-panel'
+import { PerksTable } from './_components/perks-table'
 import { SheetHeader } from './_components/sheet-header'
 import { SheetColumn, SheetPanel } from './_components/sheet-panel'
 import { SheetTabs } from './_components/sheet-tabs'
+import { SkillsTable } from './_components/skills-table'
 import { SpecialRow } from './_components/special-row'
 import { StatusStrip } from './_components/status-strip'
 
@@ -64,40 +66,7 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
             tab="skills"
             className="lg:col-start-1 lg:row-start-2"
           >
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-zinc-500">
-                  <th className="pb-2 font-normal">Skill</th>
-                  <th className="pb-2 font-normal">Attr</th>
-                  <th className="pb-2 text-right font-normal">Rank</th>
-                  <th className="pb-2 text-right font-normal" title="Attribute + rank">
-                    TN
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800">
-                {SKILLS.map((skill) => {
-                  const tagged = sheet.tags.includes(skill.name)
-                  const rank = sheet.skills[skill.name]
-
-                  return (
-                    <tr key={skill.name}>
-                      <td
-                        className={`py-1 ${tagged ? 'font-semibold text-green-300' : 'text-zinc-200'}`}
-                      >
-                        {skill.name}
-                        {tagged && <span className="ml-1 text-xs text-zinc-500">(tag)</span>}
-                      </td>
-                      <td className="py-1 text-zinc-500">{skill.attr}</td>
-                      <td className="py-1 text-right text-zinc-500">{rank}</td>
-                      <td className="py-1 text-right text-zinc-500">
-                        {sheet.special[skill.attr] + rank}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            <SkillsTable special={sheet.special} skills={sheet.skills} tags={sheet.tags} />
           </SheetPanel>
 
           <SheetColumn className="lg:col-start-2 lg:row-start-2">
@@ -117,25 +86,7 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
 
           <SheetColumn className="lg:col-start-3 lg:row-span-2 lg:row-start-1">
             <SheetPanel title="Perks & Traits" color="sky" tab="skills" className="flex-1">
-              {sheet.perks.length === 0 ? (
-                <p className="text-sm text-zinc-500">No perks yet.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {sheet.perks.map((perk) => (
-                    <li key={perk.id}>
-                      <p className="font-semibold text-zinc-100">
-                        {perk.name}
-                        <span className="ml-2 text-xs font-normal text-zinc-500">
-                          Rank {perk.rank}
-                        </span>
-                      </p>
-                      {perk.notes && (
-                        <p className="text-sm whitespace-pre-line text-zinc-400">{perk.notes}</p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <PerksTable perks={sheet.perks} trait={sheet.trait} />
             </SheetPanel>
             <SheetPanel title="Health" color="rose" tab="stats">
               <HealthPanel characterId={character.id} sheet={sheet} level={character.level} />
