@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createEmptySheet } from './character-creation'
-import type { Item, Weapon } from '@/domain/schema/sheet.schema'
+import { characterSheetSchema, type Item, type Weapon } from '@/domain/schema/sheet.schema'
 import { applyChange, type CharacterState } from './sheet-changes'
 import { sheetChangeSchema } from '@/domain/schema/sheet-changes.schema'
 
@@ -83,6 +83,51 @@ describe('adjust', () => {
     const before = structuredClone(state)
     applyChange(state, { type: 'adjust', field: 'hpCurrent', amount: -3 })
     expect(state).toEqual(before)
+  })
+})
+
+describe('poison DR and location HP', () => {
+  it('raises and lowers poison DR, stopping at 0', () => {
+    const raised = applyChange(state, { type: 'adjust', field: 'poisonDR', amount: 2 })
+    expect(raised.ok && raised.state.sheet.poisonDR).toBe(2)
+
+    const lowered = applyChange(state, { type: 'adjust', field: 'poisonDR', amount: -5 })
+    expect(lowered).toEqual({ ok: false, error: "Poison DR can't go any lower" })
+  })
+
+  it('changes one location and records it', () => {
+    const result = applyChange(state, { type: 'adjustLocationHp', location: 'Left Arm', amount: 3 })
+
+    expect(result).toEqual({
+      ok: true,
+      state: {
+        ...state,
+        sheet: { ...state.sheet, locationHp: { ...state.sheet.locationHp, 'Left Arm': 3 } },
+      },
+      event: { type: 'adjustLocationHp', path: 'locationHp.Left Arm', oldValue: 0, newValue: 3 },
+    })
+  })
+
+  it('refuses to lower a location that is already at 0', () => {
+    const result = applyChange(state, { type: 'adjustLocationHp', location: 'Head', amount: -1 })
+    expect(result).toEqual({ ok: false, error: "Head HP can't go any lower" })
+  })
+
+  it('fills in both fields for a sheet saved before they existed', () => {
+    const olderSheet: Record<string, unknown> = { ...state.sheet }
+    delete olderSheet.poisonDR
+    delete olderSheet.locationHp
+    const parsed = characterSheetSchema.parse(olderSheet)
+
+    expect(parsed.poisonDR).toBe(0)
+    expect(parsed.locationHp).toEqual({
+      Head: 0,
+      Torso: 0,
+      'Left Arm': 0,
+      'Right Arm': 0,
+      'Left Leg': 0,
+      'Right Leg': 0,
+    })
   })
 })
 

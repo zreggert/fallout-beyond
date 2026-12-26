@@ -37,6 +37,7 @@ const FIELD_LABELS: Record<AdjustableField, string> = {
   rads: 'Rads',
   caps: 'Caps',
   xp: 'XP',
+  poisonDR: 'Poison DR',
 }
 
 // The highest a tracker can go. HP and Luck are capped by the character's own
@@ -82,6 +83,21 @@ export function applyChange(state: CharacterState, change: SheetChange): ChangeR
         ok: true,
         state: writeField(state, field, newValue),
         event: { type: change.type, path: field, oldValue, newValue },
+      }
+    }
+
+    case 'adjustLocationHp': {
+      const { location, amount } = change
+      const oldValue = state.sheet.locationHp[location]
+      const newValue = Math.max(oldValue + amount, 0)
+      // Raising always changes the value, so this only happens when lowering at 0.
+      if (newValue === oldValue) return { ok: false, error: `${location} HP can't go any lower` }
+
+      const locationHp = { ...state.sheet.locationHp, [location]: newValue }
+      return {
+        ok: true,
+        state: { ...state, sheet: { ...state.sheet, locationHp } },
+        event: { type: change.type, path: `locationHp.${location}`, oldValue, newValue },
       }
     }
 

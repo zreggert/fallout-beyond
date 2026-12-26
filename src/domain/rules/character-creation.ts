@@ -29,6 +29,8 @@ export function createEmptySheet(): CharacterSheet {
     rads: 0,
     luckCurrent: 0,
     caps: 0,
+    poisonDR: 0,
+    locationHp: { Head: 0, Torso: 0, 'Left Arm': 0, 'Right Arm': 0, 'Left Leg': 0, 'Right Leg': 0 },
     weapons: [],
     armor: [],
     items: [],

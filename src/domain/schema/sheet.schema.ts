@@ -55,6 +55,9 @@ export const itemSchema = z.object({
   notes: shortText,
 })
 
+// Current HP for each hit location. Mostly used by robots and power armor pieces.
+const locationHpSchema = z.record(z.enum(LOCATION_NAMES), nonNegativeInt)
+
 export const characterSheetSchema = z.object({
   version: z.literal(1),
   // Concept & origin details (name and origin themselves are table columns)
@@ -73,6 +76,12 @@ export const characterSheetSchema = z.object({
   rads: nonNegativeInt,
   luckCurrent: nonNegativeInt,
   caps: nonNegativeInt,
+  // Added after the first characters were saved. When an older sheet without
+  // them is read, the defaults fill them in.
+  poisonDR: nonNegativeInt.default(0),
+  locationHp: locationHpSchema.default(() =>
+    locationHpSchema.parse(Object.fromEntries(LOCATION_NAMES.map((name) => [name, 0]))),
+  ),
   // Inventory
   weapons: z.array(weaponSchema),
   armor: z.array(armorSchema),
