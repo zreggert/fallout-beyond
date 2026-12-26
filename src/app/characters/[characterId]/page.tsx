@@ -5,6 +5,7 @@ import { carryWeight, maxHP, maxLuckPoints } from '@/domain/rules/derived-stats'
 import { carriedWeight } from '@/domain/rules/inventory'
 import { originCompletionNeeded } from '@/domain/rules/origin-completion'
 import { getOrigin } from '@/domain/rules/reference-data'
+import { respecProblem } from '@/domain/rules/respec'
 import { characterTraits, traitEffects } from '@/domain/rules/traits'
 import { getCatalog } from '@/services/catalog-service'
 import { getMyCharacter } from '@/services/character-service'
@@ -16,6 +17,7 @@ import { GearTable } from './_components/gear-table'
 import { HealthPanel } from './_components/health-panel'
 import { NotesEditor } from './_components/notes-editor'
 import { PerksTable } from './_components/perks-table'
+import { RespecButton } from './_components/respec-button'
 import { SheetHeader } from './_components/sheet-header'
 import { SheetColumn, SheetPanel } from './_components/sheet-panel'
 import { SheetTabs } from './_components/sheet-tabs'
@@ -45,9 +47,14 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
     <main className="min-h-screen bg-zinc-950 p-6">
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="space-y-2">
-          <Link href="/characters" className="text-sm text-zinc-400 hover:text-green-300">
-            ← My characters
-          </Link>
+          <div className="flex items-center justify-between gap-3">
+            <Link href="/characters" className="text-sm text-zinc-400 hover:text-green-300">
+              ← My characters
+            </Link>
+            {!respecProblem(character.level) && (
+              <RespecButton characterId={character.id} name={character.name} />
+            )}
+          </div>
           <SheetHeader
             characterId={character.id}
             name={character.name}

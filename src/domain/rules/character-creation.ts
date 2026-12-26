@@ -70,6 +70,12 @@ export function specialPointsLeft(originId: OriginId, sheet: CharacterSheet): nu
   return CREATION_RULES.specialExtra - spent
 }
 
+// The wizard step a draft opens on: the Origin step if its origin still has
+// traits or attachments to choose, otherwise S.P.E.C.I.A.L.
+export function firstCreationStep(originId: OriginId, sheet: CharacterSheet): number {
+  return validateTraitChoices(originId, sheet) ? 0 : 1
+}
+
 // The tags and ranks the Skills step starts from: only the tags a trait gives
 // automatically (like a Ghoul's Survival), each with its free ranks.
 export function startingSkills(
