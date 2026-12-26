@@ -84,6 +84,7 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
 
           <SheetPanel title="Weapons" color="orange" tab="gear" className="lg:col-span-full">
             <WeaponsTable
+              characterId={character.id}
               weapons={sheet.weapons}
               special={sheet.special}
               skills={sheet.skills}
