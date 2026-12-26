@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { buttonVariants, fieldVariants } from '@/components/ui/variant-styles'
 import { TEXT_LIMITS } from '@/domain/rules/reference-data'
-import { changeCharacterAction } from '../_actions/character-actions'
+import { changeCharacterAction } from '../../_actions/character-actions'
 
 type NotesEditorProps = {
   characterId: string
