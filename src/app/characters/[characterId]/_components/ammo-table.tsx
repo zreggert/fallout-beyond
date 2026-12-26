@@ -2,16 +2,24 @@
 
 import { useState } from 'react'
 import { buttonVariants, sheetVariants } from '@/components/ui/variant-styles'
+import type { AmmoTemplate } from '@/domain/schema/catalog.schema'
 import type { Ammo } from '@/domain/schema/sheet.schema'
 import { AmmoDialog } from './ammo-dialog'
 import { OneStepTracker } from './one-step-tracker'
+
+type AmmoTableProps = {
+  characterId: string
+  ammo: Ammo[]
+  // The group's shared calibers, for the Add dialog.
+  suggestions: AmmoTemplate[]
+}
 
 // Which dialog is open: { } to add new ammo, { ammo } to edit one, or none.
 type Editing = { ammo?: Ammo } | null
 
 // The ammo table from the paper sheet: caliber and how many rounds. Click a
 // caliber to edit or delete it; -/+ spends or picks up one round.
-export function AmmoTable({ characterId, ammo }: { characterId: string; ammo: Ammo[] }) {
+export function AmmoTable({ characterId, ammo, suggestions }: AmmoTableProps) {
   const [editing, setEditing] = useState<Editing>(null)
 
   return (
@@ -64,6 +72,7 @@ export function AmmoTable({ characterId, ammo }: { characterId: string; ammo: Am
         <AmmoDialog
           characterId={characterId}
           ammo={editing.ammo}
+          suggestions={suggestions}
           onClose={() => setEditing(null)}
         />
       )}

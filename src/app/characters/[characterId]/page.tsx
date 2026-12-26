@@ -6,6 +6,7 @@ import { carriedWeight } from '@/domain/rules/inventory'
 import { originCompletionNeeded } from '@/domain/rules/origin-completion'
 import { getOrigin } from '@/domain/rules/reference-data'
 import { characterTraits, traitEffects } from '@/domain/rules/traits'
+import { getCatalog } from '@/services/catalog-service'
 import { getMyCharacter } from '@/services/character-service'
 import { AmmoTable } from './_components/ammo-table'
 import { ArmorTable } from './_components/armor-table'
@@ -25,7 +26,9 @@ import { WeaponsTable } from './_components/weapons-table'
 
 export default async function CharacterSheetPage(props: PageProps<'/characters/[characterId]'>) {
   const { characterId } = await props.params
-  const character = await getMyCharacter(characterId)
+  // The shared list is for the Add dialogs' suggestions. It doesn't depend on
+  // the character, so both load at once.
+  const [character, catalog] = await Promise.all([getMyCharacter(characterId), getCatalog()])
 
   // Drafts belong in the wizard until they're finished.
   if (!character.creationComplete) redirect(`/characters/${characterId}/create`)
@@ -110,13 +113,14 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
           </SheetColumn>
 
           <SheetPanel title="Ammo" color="orange" tab="gear" className="lg:col-span-5">
-            <AmmoTable characterId={character.id} ammo={sheet.ammo} />
+            <AmmoTable characterId={character.id} ammo={sheet.ammo} suggestions={catalog.ammo} />
           </SheetPanel>
           <SheetPanel title="Armor" color="teal" tab="gear" className="lg:col-span-7">
             <ArmorTable
               characterId={character.id}
               armor={sheet.armor}
               locationNames={traits.locationNames}
+              suggestions={catalog.armor}
             />
           </SheetPanel>
 
@@ -127,6 +131,7 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
               special={sheet.special}
               skills={sheet.skills}
               tags={sheet.tags}
+              suggestions={catalog.weapons}
             />
           </SheetPanel>
 
@@ -134,6 +139,7 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
             <GearTable
               characterId={character.id}
               items={sheet.items}
+              suggestions={catalog.items}
               carried={carriedWeight(sheet)}
               max={carryWeight(sheet.special, traits)}
             />

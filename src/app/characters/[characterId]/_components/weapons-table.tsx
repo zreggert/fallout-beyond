@@ -3,11 +3,14 @@
 import { useState } from 'react'
 import { buttonVariants, sheetVariants } from '@/components/ui/variant-styles'
 import { SKILLS } from '@/domain/rules/reference-data'
+import type { WeaponTemplate } from '@/domain/schema/catalog.schema'
 import type { CharacterSheet, Weapon } from '@/domain/schema/sheet.schema'
 import { WeaponDialog } from './weapon-dialog'
 
 type WeaponsTableProps = Pick<CharacterSheet, 'weapons' | 'special' | 'skills' | 'tags'> & {
   characterId: string
+  // The group's shared weapons, for the Add dialog.
+  suggestions: WeaponTemplate[]
 }
 
 // Which dialog is open: { } to add a weapon, { weapon } to edit one, or none.
@@ -18,7 +21,14 @@ const CELL = 'px-2 py-1 whitespace-nowrap'
 // The weapons table from the paper sheet. TN and Tag come from the weapon's
 // skill. It's wide, so it scrolls sideways inside its panel. Click a name to
 // edit or delete the weapon.
-export function WeaponsTable({ characterId, weapons, special, skills, tags }: WeaponsTableProps) {
+export function WeaponsTable({
+  characterId,
+  weapons,
+  special,
+  skills,
+  tags,
+  suggestions,
+}: WeaponsTableProps) {
   const [editing, setEditing] = useState<Editing>(null)
 
   return (
@@ -91,6 +101,7 @@ export function WeaponsTable({ characterId, weapons, special, skills, tags }: We
         <WeaponDialog
           characterId={characterId}
           weapon={editing.weapon}
+          suggestions={suggestions}
           onClose={() => setEditing(null)}
         />
       )}

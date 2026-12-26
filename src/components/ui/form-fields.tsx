@@ -10,10 +10,20 @@ type TextFieldProps = {
   onChange: (value: string) => void
   maxLength?: number
   required?: boolean
+  // Values the browser offers as you type. The player can still type anything.
+  suggestions?: string[]
 }
 
-export function TextField({ label, value, onChange, maxLength, required }: TextFieldProps) {
+export function TextField({
+  label,
+  value,
+  onChange,
+  maxLength,
+  required,
+  suggestions,
+}: TextFieldProps) {
   const id = useId()
+  const listId = useId()
 
   return (
     <div>
@@ -27,8 +37,17 @@ export function TextField({ label, value, onChange, maxLength, required }: TextF
         onChange={(event) => onChange(event.target.value)}
         maxLength={maxLength}
         required={required}
+        list={suggestions ? listId : undefined}
+        autoComplete={suggestions ? 'off' : undefined}
         className={fieldVariants.input}
       />
+      {suggestions && (
+        <datalist id={listId}>
+          {suggestions.map((suggestion) => (
+            <option key={suggestion} value={suggestion} />
+          ))}
+        </datalist>
+      )}
     </div>
   )
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { buttonVariants, sheetVariants } from '@/components/ui/variant-styles'
 import type { LocationName } from '@/domain/rules/reference-data'
+import type { ArmorTemplate } from '@/domain/schema/catalog.schema'
 import type { Armor } from '@/domain/schema/sheet.schema'
 import { ArmorDialog } from './armor-dialog'
 import { EquipToggle } from './equip-toggle'
@@ -15,12 +16,14 @@ type ArmorTableProps = {
   armor: Armor[]
   // What this character calls each hit location (Optics on a Mister Handy).
   locationNames: Record<LocationName, string>
+  // The group's shared armor, for the Add dialog.
+  suggestions: ArmorTemplate[]
 }
 
 // Every piece of armor the character has, worn or packed. Click a name to
 // edit or delete it; the Worn checkbox puts it on or takes it off. Only worn
 // pieces add to the DR in the Health panel.
-export function ArmorTable({ characterId, armor, locationNames }: ArmorTableProps) {
+export function ArmorTable({ characterId, armor, locationNames, suggestions }: ArmorTableProps) {
   const [editing, setEditing] = useState<Editing>(null)
 
   return (
@@ -91,6 +94,7 @@ export function ArmorTable({ characterId, armor, locationNames }: ArmorTableProp
           characterId={characterId}
           armor={editing.armor}
           locationNames={locationNames}
+          suggestions={suggestions}
           onClose={() => setEditing(null)}
         />
       )}

@@ -43,6 +43,19 @@ export function buildCatalog(rows: UncheckedRow[]): Catalog {
   }
 }
 
+// The shared template with the name the player typed, ignoring capitals and
+// spaces at the ends, or undefined if there isn't one. nameOf says which field
+// is the name: the caliber for ammo, the name for everything else.
+export function findTemplate<T>(
+  templates: T[],
+  typed: string,
+  nameOf: (template: T) => string,
+): T | undefined {
+  const key = typed.trim().toLowerCase()
+  if (key === '') return undefined
+  return templates.find((template) => nameOf(template).toLowerCase() === key)
+}
+
 // The shareable part of a new sheet entry. The template schema drops what
 // belongs to one sheet (the id, whether armor is worn, how many you carry).
 // Ammo goes by its caliber; everything else by its name.

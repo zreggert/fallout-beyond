@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCatalog, toSharedEntry } from './catalog'
+import { buildCatalog, findTemplate, toSharedEntry } from './catalog'
 
 const pistol = {
   name: '10mm Pistol',
@@ -86,5 +86,20 @@ describe('toSharedEntry', () => {
     })
 
     expect(entry).toEqual({ kind: 'ammo', name: '.308', data: { caliber: '.308' } })
+  })
+})
+
+describe('findTemplate', () => {
+  const calibers = [{ caliber: '10mm' }, { caliber: 'Fusion Cell' }]
+  const caliberOf = (ammo: { caliber: string }) => ammo.caliber
+
+  it('matches the whole name, ignoring capitals and spaces at the ends', () => {
+    expect(findTemplate(calibers, '  fusion cell ', caliberOf)).toEqual({ caliber: 'Fusion Cell' })
+    expect(findTemplate([pistol], '10MM PISTOL', (weapon) => weapon.name)).toBe(pistol)
+  })
+
+  it("doesn't match part of a name or an empty box", () => {
+    expect(findTemplate(calibers, 'Fusion', caliberOf)).toBeUndefined()
+    expect(findTemplate(calibers, '', caliberOf)).toBeUndefined()
   })
 })

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { buttonVariants, sheetVariants } from '@/components/ui/variant-styles'
+import type { ItemTemplate } from '@/domain/schema/catalog.schema'
 import type { Item } from '@/domain/schema/sheet.schema'
 import { GearDialog } from './gear-dialog'
 import { OneStepTracker } from './one-step-tracker'
@@ -9,6 +10,8 @@ import { OneStepTracker } from './one-step-tracker'
 type GearTableProps = {
   characterId: string
   items: Item[]
+  // The group's shared gear, for the Add dialog.
+  suggestions: ItemTemplate[]
   // Everything carried (weapons, armor and items) and the most the character
   // can carry, for the totals at the bottom like the paper sheet.
   carried: number
@@ -21,7 +24,7 @@ type Editing = { item?: Item } | null
 // The gear table from the paper sheet: each item, how many, and their weight,
 // then the current and maximum carry weight. Click an item to edit or delete
 // it; -/+ uses one up or picks one up.
-export function GearTable({ characterId, items, carried, max }: GearTableProps) {
+export function GearTable({ characterId, items, suggestions, carried, max }: GearTableProps) {
   const [editing, setEditing] = useState<Editing>(null)
 
   return (
@@ -97,6 +100,7 @@ export function GearTable({ characterId, items, carried, max }: GearTableProps) 
         <GearDialog
           characterId={characterId}
           item={editing.item}
+          suggestions={suggestions}
           onClose={() => setEditing(null)}
         />
       )}

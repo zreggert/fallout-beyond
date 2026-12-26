@@ -5,6 +5,8 @@ import { Dialog } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { CheckboxField, NumberField, SelectField, TextField } from '@/components/ui/form-fields'
 import { ARMOR_LOCATIONS, type LocationName } from '@/domain/rules/reference-data'
+import { findTemplate } from '@/domain/rules/catalog'
+import type { ArmorTemplate } from '@/domain/schema/catalog.schema'
 import type { Armor } from '@/domain/schema/sheet.schema'
 import { useSheetChange } from '../_hooks/use-sheet-change'
 
@@ -14,6 +16,8 @@ type ArmorDialogProps = {
   armor?: Armor
   // What this character calls each hit location (Optics on a Mister Handy).
   locationNames: Record<LocationName, string>
+  // The group's shared armor, offered by name when adding. Ignored when editing.
+  suggestions?: ArmorTemplate[]
   onClose: () => void
 }
 
@@ -25,7 +29,13 @@ function isCount(text: string) {
 
 // Add or edit one piece of armor. Like the other editors, it's shown only
 // while open, so the fields always start from `armor` (or the defaults).
-export function ArmorDialog({ characterId, armor, locationNames, onClose }: ArmorDialogProps) {
+export function ArmorDialog({
+  characterId,
+  armor,
+  locationNames,
+  suggestions = [],
+  onClose,
+}: ArmorDialogProps) {
   const [name, setName] = useState(armor?.name ?? '')
   const [location, setLocation] = useState<Armor['location'] | ''>(armor?.location ?? 'Torso')
   const [physicalText, setPhysicalText] = useState(String(armor?.physicalDR ?? 0))
@@ -67,6 +77,18 @@ export function ArmorDialog({ characterId, armor, locationNames, onClose }: Armo
     else save({ type: 'addEntry', list: 'armor', entry }, onClose, { share })
   }
 
+  // Typing a shared piece's name fills in the rest of it.
+  function changeName(value: string) {
+    setName(value)
+    const match = !armor && findTemplate(suggestions, value, (template) => template.name)
+    if (!match) return
+    setLocation(match.location)
+    setPhysicalText(String(match.physicalDR))
+    setEnergyText(String(match.energyDR))
+    setRadiationText(String(match.radiationDR))
+    setWeightText(String(match.weight))
+  }
+
   function remove() {
     if (!armor || !window.confirm(`Remove ${armor.name}?`)) return
     save({ type: 'removeEntry', list: 'armor', id: armor.id }, onClose)
@@ -75,7 +97,14 @@ export function ArmorDialog({ characterId, armor, locationNames, onClose }: Armo
   return (
     <Dialog open onClose={onClose} title={armor ? 'Edit armor' : 'Add armor'}>
       <form onSubmit={submit} className="space-y-3">
-        <TextField label="Armor" value={name} onChange={setName} maxLength={200} required />
+        <TextField
+          label="Armor"
+          value={name}
+          onChange={changeName}
+          maxLength={200}
+          required
+          suggestions={armor ? undefined : suggestions.map((template) => template.name)}
+        />
         <div className="grid grid-cols-2 gap-3">
           <SelectField
             label="Location"

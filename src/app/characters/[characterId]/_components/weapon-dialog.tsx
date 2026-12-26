@@ -12,6 +12,8 @@ import {
   type Range,
   type SkillName,
 } from '@/domain/rules/reference-data'
+import { findTemplate } from '@/domain/rules/catalog'
+import type { WeaponTemplate } from '@/domain/schema/catalog.schema'
 import type { Weapon } from '@/domain/schema/sheet.schema'
 import { useSheetChange } from '../_hooks/use-sheet-change'
 
@@ -19,6 +21,8 @@ type WeaponDialogProps = {
   characterId: string
   // The weapon to edit. Leave it out to add a new one.
   weapon?: Weapon
+  // The group's shared weapons, offered by name when adding. Ignored when editing.
+  suggestions?: WeaponTemplate[]
   onClose: () => void
 }
 
@@ -30,7 +34,12 @@ function isCount(text: string) {
 
 // Add or edit one weapon. Like the other editors, it's shown only while open,
 // so the fields always start from `weapon` (or the defaults).
-export function WeaponDialog({ characterId, weapon, onClose }: WeaponDialogProps) {
+export function WeaponDialog({
+  characterId,
+  weapon,
+  suggestions = [],
+  onClose,
+}: WeaponDialogProps) {
   const [name, setName] = useState(weapon?.name ?? '')
   // '' means no skill or no range: the select's "None" option.
   const [skill, setSkill] = useState<SkillName | ''>(weapon?.skill ?? '')
@@ -76,6 +85,22 @@ export function WeaponDialog({ characterId, weapon, onClose }: WeaponDialogProps
     else save({ type: 'addEntry', list: 'weapons', entry }, onClose, { share })
   }
 
+  // Typing a shared weapon's name fills in the rest of it.
+  function changeName(value: string) {
+    setName(value)
+    const match = !weapon && findTemplate(suggestions, value, (template) => template.name)
+    if (!match) return
+    setSkill(match.skill ?? '')
+    setRange(match.range ?? '')
+    setDamageText(String(match.damage))
+    setDamageType(match.damageType)
+    setFireRateText(String(match.fireRate))
+    setEffects(match.effects)
+    setQualities(match.qualities)
+    setAmmo(match.ammo)
+    setWeightText(String(match.weight))
+  }
+
   function remove() {
     if (!weapon || !window.confirm(`Remove ${weapon.name}?`)) return
     save({ type: 'removeEntry', list: 'weapons', id: weapon.id }, onClose)
@@ -84,7 +109,14 @@ export function WeaponDialog({ characterId, weapon, onClose }: WeaponDialogProps
   return (
     <Dialog open onClose={onClose} title={weapon ? 'Edit weapon' : 'Add weapon'}>
       <form onSubmit={submit} className="space-y-3">
-        <TextField label="Weapon" value={name} onChange={setName} maxLength={200} required />
+        <TextField
+          label="Weapon"
+          value={name}
+          onChange={changeName}
+          maxLength={200}
+          required
+          suggestions={weapon ? undefined : suggestions.map((template) => template.name)}
+        />
         <div className="grid grid-cols-2 gap-3">
           <SelectField
             label="Skill"
