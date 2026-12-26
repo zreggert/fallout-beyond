@@ -5,6 +5,7 @@ import { finishCreationAction, saveCreationStepAction } from '../_actions/charac
 import {
   CREATION_STEPS,
   isOriginId,
+  perksRequired,
   validateCreation,
   validateStep,
   type CreationDraft,
@@ -53,7 +54,9 @@ export function CreationWizard({ character }: { character: Character }) {
           name={draft.name}
           origin={draft.origin}
           savedOrigin={savedOrigin}
+          sheet={draft.sheet}
           onChange={updateDraft}
+          onSheetChange={updateSheet}
         />
       )
     }
@@ -61,7 +64,7 @@ export function CreationWizard({ character }: { character: Character }) {
       return (
         <SpecialStep
           origin={draft.origin}
-          special={draft.sheet.special}
+          sheet={draft.sheet}
           onChange={(special) => updateSheet({ special })}
         />
       )
@@ -69,8 +72,14 @@ export function CreationWizard({ character }: { character: Character }) {
     if (step === 2 && isOriginId(draft.origin)) {
       return <SkillsStep origin={draft.origin} sheet={draft.sheet} onChange={updateSheet} />
     }
-    if (step === 3) {
-      return <PerkStep perks={draft.sheet.perks} onChange={(perks) => updateSheet({ perks })} />
+    if (step === 3 && isOriginId(draft.origin)) {
+      return (
+        <PerkStep
+          perks={draft.sheet.perks}
+          required={perksRequired(draft.origin, draft.sheet)}
+          onChange={(perks) => updateSheet({ perks })}
+        />
+      )
     }
     if (step === 4) {
       return <GearStep />

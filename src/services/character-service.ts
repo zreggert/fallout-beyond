@@ -19,13 +19,19 @@ import {
   CreationDraft,
   createEmptySheet,
   isOriginId,
+  originOrCustom,
+  startingSkills,
   startingSpecial,
+  validateNameAndOrigin,
   validateCreation,
   validateStep,
 } from '@/domain/rules/character-creation'
-import { maxHP } from '@/domain/rules/derived-stats'
+import { maxHP, maxLuckPoints } from '@/domain/rules/derived-stats'
 import { applyChange } from '@/domain/rules/sheet-changes'
+import type { OriginId } from '@/domain/rules/reference-data'
+import { traitEffects, validateTraitChoices } from '@/domain/rules/traits'
 import type { SheetChange } from '@/domain/schema/sheet-changes.schema'
+import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 
 const REVIEW_STEP = CREATION_STEPS.length - 1
 
@@ -59,22 +65,30 @@ export async function getMyCharacter(id: string): Promise<Character> {
   return loadOwnCharacter(supabase, user.id, id)
 }
 
+// The sheet with S.P.E.C.I.A.L. and skills back at the starting values for
+// its origin and traits. Used whenever those change.
+function withStartingValues(origin: OriginId, sheet: CharacterSheet): CharacterSheet {
+  return { ...sheet, special: startingSpecial(origin, sheet), ...startingSkills(origin, sheet) }
+}
+
 // Wizard step 0. The row is created once the player has a name and origin,
-// with S.P.E.C.I.A.L. already set to the origin's starting values.
+// with S.P.E.C.I.A.L. and skills already set to the origin's starting values.
+// If the origin has traits or attachments to choose, the wizard opens on the
+// Origin step again so the player can choose them; otherwise it moves on.
 export async function createDraft(name: string, origin: string): Promise<CharacterResult> {
   const supabase = await createClient()
   const user = await requireUser(supabase)
 
   const draft: CreationDraft = { name: name.trim(), origin, sheet: createEmptySheet() }
-  const error = validateStep(0, draft)
+  const error = validateNameAndOrigin(draft)
   if (error || !isOriginId(origin)) return { ok: false, error: error ?? 'Choose an origin' }
 
   const character = await insertCharacter(supabase, {
     ownerId: user.id,
     name: draft.name,
     origin,
-    creationStep: 1,
-    sheet: { ...draft.sheet, special: startingSpecial(origin) },
+    creationStep: validateTraitChoices(origin, draft.sheet) ? 0 : 1,
+    sheet: withStartingValues(origin, draft.sheet),
   })
 
   return { ok: true, character }
@@ -101,9 +115,13 @@ export async function saveCreationStep(
       : { ...draft, name: character.name, origin: character.origin }
   let nextStep = Math.min(Math.max(character.creationStep, step + 1), REVIEW_STEP)
 
-  // A new origin changes the S.P.E.C.I.A.L. limits, so those choices start over.
-  if (next.origin !== character.origin && isOriginId(next.origin)) {
-    next = { ...next, sheet: { ...next.sheet, special: startingSpecial(next.origin) } }
+  // A new origin or new trait choices change the S.P.E.C.I.A.L. limits and the
+  // tags, so those choices start over.
+  const traitsChanged =
+    JSON.stringify([next.sheet.traitChoices, next.sheet.armAttachments]) !==
+    JSON.stringify([character.sheet.traitChoices, character.sheet.armAttachments])
+  if ((next.origin !== character.origin || traitsChanged) && isOriginId(next.origin)) {
+    next = { ...next, sheet: withStartingValues(next.origin, next.sheet) }
     nextStep = 1
   }
 
@@ -136,11 +154,13 @@ export async function finishCreation(id: string): Promise<CharacterResult> {
   }
 
   const { special } = character.sheet
+  const traits = traitEffects(originOrCustom(character.origin), character.sheet)
   const updated = await updateCharacter(supabase, id, {
     sheet: {
       ...character.sheet,
       hpCurrent: maxHP(special, character.level),
-      luckCurrent: special.LCK,
+      // Gifted starts (and caps) Luck points 1 below the Luck attribute.
+      luckCurrent: maxLuckPoints(special, traits),
     },
     creationStep: REVIEW_STEP,
     creationComplete: true,
@@ -164,15 +184,23 @@ export async function changeMyCharacter(id: string, change: SheetChange): Promis
     }
 
     const result = applyChange(
-      { level: character.level, xp: character.xp, sheet: character.sheet },
+      {
+        origin: character.origin,
+        level: character.level,
+        xp: character.xp,
+        sheet: character.sheet,
+      },
       change,
     )
     if (!result.ok) return result
 
+    const { level, xp, sheet } = result.state
     const saved = await applyCharacterEdit(supabase, {
       id,
       expectedRevision: character.revision,
-      ...result.state,
+      level,
+      xp,
+      sheet,
       event: result.event,
     })
     if (saved) return { ok: true, character: saved }

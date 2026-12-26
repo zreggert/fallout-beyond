@@ -1,10 +1,9 @@
 'use client'
 
-import { useState, useTransition } from 'react'
 import { Stepper } from '@/components/ui/stepper'
 import { fieldVariants, sheetVariants } from '@/components/ui/variant-styles'
 import type { AdjustableField } from '@/domain/schema/sheet-changes.schema'
-import { changeCharacterAction } from '../../_actions/character-actions'
+import { useTrackerChange, type TrackerControls } from '../_hooks/use-tracker-change'
 import { CogBadge } from './cog-badge'
 import { type BannerColor, SheetBanner } from './sheet-banner'
 
@@ -15,6 +14,8 @@ type StatusStripProps = {
   luckCurrent: number
   maxLuck: number
   rads: number
+  // Ghouls, Super Mutants and Mister Handys never take rads.
+  radsImmune: boolean
   caps: number
 }
 
@@ -49,6 +50,7 @@ export function StatusStrip(props: StatusStripProps) {
         label="Rads"
         color="amber"
         value={props.rads}
+        immune={props.radsImmune}
       />
       <StatusTracker
         characterId={props.characterId}
@@ -69,10 +71,20 @@ type StatusTrackerProps = {
   value: number
   // A ceiling: "+" is disabled once value reaches it.
   max?: number
+  // The character can't take this at all, so the tracker is switched off.
+  immune?: boolean
 }
 
 // One tracker: a banner, the value in a cog, and - [amount] + below it.
-function StatusTracker({ characterId, field, label, color, value, max }: StatusTrackerProps) {
+function StatusTracker({
+  characterId,
+  field,
+  label,
+  color,
+  value,
+  max,
+  immune = false,
+}: StatusTrackerProps) {
   const controls = useTrackerChange(characterId, field)
 
   return (
@@ -90,12 +102,16 @@ function StatusTracker({ characterId, field, label, color, value, max }: StatusT
           )}
         </span>
       </CogBadge>
-      <AmountStepper
-        label={label}
-        controls={controls}
-        canDecrease={value > 0}
-        canIncrease={max === undefined || value < max}
-      />
+      {immune ? (
+        <p className="text-xs font-semibold tracking-wide text-zinc-400 uppercase">Immune</p>
+      ) : (
+        <AmountStepper
+          label={label}
+          controls={controls}
+          canDecrease={value > 0}
+          canIncrease={max === undefined || value < max}
+        />
+      )}
       {controls.error && (
         <p role="alert" className="text-center text-xs text-red-400">
           {controls.error}
@@ -104,39 +120,6 @@ function StatusTracker({ characterId, field, label, color, value, max }: StatusT
     </div>
   )
 }
-
-// The state and save logic each tracker needs: the amount being typed, the
-// pending save, and the last error.
-function useTrackerChange(characterId: string, field: AdjustableField) {
-  const [amountText, setAmountText] = useState('1')
-  const [error, setError] = useState<string | null>(null)
-  const [isPending, startTransition] = useTransition()
-
-  // The box holds text so it can be empty while typing; the buttons stay disabled
-  // until it's a whole number of at least 1.
-  const amount = Number(amountText)
-  const amountIsValid = Number.isInteger(amount) && amount >= 1
-
-  function updateAmount(text: string) {
-    setAmountText(text)
-    setError(null)
-  }
-
-  function change(direction: 1 | -1) {
-    setError(null)
-    startTransition(async () => {
-      const result = await changeCharacterAction({
-        id: characterId,
-        change: { type: 'adjust', field, amount: direction * amount },
-      })
-      if (!result.ok) setError(result.error)
-    })
-  }
-
-  return { amountText, amountIsValid, error, isPending, updateAmount, change }
-}
-
-type TrackerControls = ReturnType<typeof useTrackerChange>
 
 type AmountStepperProps = {
   label: string

@@ -6,6 +6,7 @@ import {
   toggleTag,
 } from '@/domain/rules/character-creation'
 import { SKILLS, type OriginId, type SkillName } from '@/domain/rules/reference-data'
+import { traitEffects } from '@/domain/rules/traits'
 import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 import { Stepper } from '@/components/ui/stepper'
 
@@ -19,6 +20,7 @@ export function SkillsStep({ origin, sheet, onChange }: SkillsStepProps) {
   const allowed = tagsAllowed(origin, sheet)
   const tagsFull = sheet.tags.length >= allowed
   const pointsLeft = skillPointsLeft(sheet)
+  const { autoTags, limitedTags, blockedSkills } = traitEffects(origin, sheet)
 
   function adjust(skill: SkillName, amount: number) {
     onChange({ ...sheet, skills: { ...sheet.skills, [skill]: sheet.skills[skill] + amount } })
@@ -45,12 +47,19 @@ export function SkillsStep({ origin, sheet, onChange }: SkillsStepProps) {
       <p className="text-xs text-zinc-500">
         Tagged skills get 2 free ranks. No skill can go above 3 during creation.
       </p>
+      {limitedTags.map((list) => (
+        <p key={list.join()} className="text-xs text-amber-300">
+          One of your tag skills must be {list.join(', ')}.
+        </p>
+      ))}
 
       <ul className="divide-y divide-zinc-800">
         {SKILLS.map((skill) => {
           const tagged = sheet.tags.includes(skill.name)
+          const automatic = autoTags.includes(skill.name)
+          const blocked = blockedSkills.includes(skill.name)
           const rank = sheet.skills[skill.name]
-          const { min, max } = skillLimits(sheet, skill.name)
+          const { min, max } = skillLimits(origin, sheet, skill.name)
 
           return (
             <li key={skill.name} className="flex items-center justify-between gap-4 py-2">
@@ -58,7 +67,7 @@ export function SkillsStep({ origin, sheet, onChange }: SkillsStepProps) {
                 <input
                   type="checkbox"
                   checked={tagged}
-                  disabled={!tagged && tagsFull}
+                  disabled={automatic || blocked || (!tagged && tagsFull)}
                   onChange={() => onChange(toggleTag(origin, sheet, skill.name))}
                   className="accent-green-500"
                 />
@@ -66,6 +75,8 @@ export function SkillsStep({ origin, sheet, onChange }: SkillsStepProps) {
                   {skill.name}
                 </span>
                 <span className="text-xs text-zinc-500">{skill.attr}</span>
+                {automatic && <span className="text-xs text-zinc-500">(from your trait)</span>}
+                {blocked && <span className="text-xs text-amber-300">(needs the Pincer)</span>}
               </label>
               <div className="flex items-center gap-3">
                 <Stepper

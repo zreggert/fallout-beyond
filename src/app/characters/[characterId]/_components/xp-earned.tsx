@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useTransition, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { buttonVariants, fieldVariants } from '@/components/ui/variant-styles'
-import { changeCharacterAction } from '../../_actions/character-actions'
+import { useSheetChange } from '../_hooks/use-sheet-change'
 
 type XpEarnedProps = {
   characterId: string
@@ -13,27 +13,18 @@ type XpEarnedProps = {
 // A negative amount takes XP away, for fixing mistakes.
 export function XpEarned({ characterId, xp }: XpEarnedProps) {
   const [amountText, setAmountText] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [isPending, startTransition] = useTransition()
+  const { save, isPending, error, clearError } = useSheetChange(characterId)
 
   // Number('') is 0, so an empty box counts as invalid too.
   const amount = Number(amountText)
   const amountIsValid = Number.isInteger(amount) && amount !== 0
 
-  function addXp(event: FormEvent<HTMLFormElement>) {
+  function addXp(event: SubmitEvent<HTMLFormElement>) {
     // Stop the browser's own form submit, which would reload the page.
     event.preventDefault()
     if (!amountIsValid) return
 
-    setError(null)
-    startTransition(async () => {
-      const result = await changeCharacterAction({
-        id: characterId,
-        change: { type: 'adjust', field: 'xp', amount },
-      })
-      if (result.ok) setAmountText('')
-      else setError(result.error)
-    })
+    save({ type: 'adjust', field: 'xp', amount }, () => setAmountText(''))
   }
 
   return (
@@ -46,7 +37,7 @@ export function XpEarned({ characterId, xp }: XpEarnedProps) {
           value={amountText}
           onChange={(event) => {
             setAmountText(event.target.value)
-            setError(null)
+            clearError()
           }}
           aria-label="XP to add"
           className={fieldVariants.compactInput}

@@ -6,6 +6,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    fsModuleCache: false,
     include: ['src/**/*.test.ts'],
   },
 })

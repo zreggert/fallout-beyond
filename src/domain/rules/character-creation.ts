@@ -4,11 +4,11 @@ import {
   SKILL_NAMES,
   SPECIAL_KEYS,
   SPECIAL_NAMES,
-  getOrigin,
   type OriginId,
   type SkillName,
   type SpecialKey,
 } from './reference-data'
+import { traitEffects, validateTraitChoices } from './traits'
 import { type CharacterSheet, characterSheetSchema } from '@/domain/schema/sheet.schema'
 
 type Special = CharacterSheet['special']
@@ -39,36 +39,66 @@ export function createEmptySheet(): CharacterSheet {
   })
 }
 
-// The lowest and highest an attribute can be set to during creation.
-export function specialLimits(originId: OriginId, key: SpecialKey): { min: number; max: number } {
-  const origin = getOrigin(originId)
-  const bonus = origin.specialBonus[key] ?? 0
+// The lowest and highest an attribute can be set to during creation. Trait
+// bonuses (Forced Evolution, Gifted) raise the lowest; some traits change the
+// highest.
+export function specialLimits(
+  originId: OriginId,
+  sheet: CharacterSheet,
+  key: SpecialKey,
+): { min: number; max: number } {
+  const effects = traitEffects(originId, sheet)
   return {
-    min: CREATION_RULES.specialMin + bonus,
-    max: origin.specialMax[key] ?? CREATION_RULES.specialMax,
+    min: CREATION_RULES.specialMin + effects.specialBonus[key],
+    max: effects.specialMax[key] ?? CREATION_RULES.specialMax,
   }
 }
 
-// Every attribute at the base value, plus the origin's bonus.
-export function startingSpecial(originId: OriginId): Special {
-  const origin = getOrigin(originId)
+// Every attribute at the base value, plus the traits' bonuses.
+export function startingSpecial(originId: OriginId, sheet: CharacterSheet): Special {
+  const { specialBonus } = traitEffects(originId, sheet)
   const special = Object.fromEntries(
-    SPECIAL_KEYS.map((key) => [key, CREATION_RULES.specialBase + (origin.specialBonus[key] ?? 0)]),
+    SPECIAL_KEYS.map((key) => [key, CREATION_RULES.specialBase + specialBonus[key]]),
   )
   return characterSheetSchema.shape.special.parse(special)
 }
 
 // How many of the extra creation points are still unspent.
-export function specialPointsLeft(originId: OriginId, special: Special): number {
-  const start = startingSpecial(originId)
-  const spent = SPECIAL_KEYS.reduce((total, key) => total + (special[key] - start[key]), 0)
+export function specialPointsLeft(originId: OriginId, sheet: CharacterSheet): number {
+  const start = startingSpecial(originId, sheet)
+  const spent = SPECIAL_KEYS.reduce((total, key) => total + (sheet.special[key] - start[key]), 0)
   return CREATION_RULES.specialExtra - spent
 }
 
-// How many skills the character may tag: the normal 3, plus any extra
-// from the origin or from the sheet's bonusTags.
+// The tags and ranks the Skills step starts from: only the tags a trait gives
+// automatically (like a Ghoul's Survival), each with its free ranks.
+export function startingSkills(
+  originId: OriginId,
+  sheet: CharacterSheet,
+): Pick<CharacterSheet, 'tags' | 'skills'> {
+  const { autoTags } = traitEffects(originId, sheet)
+  const skills = Object.fromEntries(
+    SKILL_NAMES.map((name) => [name, autoTags.includes(name) ? CREATION_RULES.tagBonus : 0]),
+  )
+  return { tags: [...autoTags], skills: characterSheetSchema.shape.skills.parse(skills) }
+}
+
+// How many skills the character may tag: the normal 3, plus every extra tag
+// from traits (free, limited and automatic) and the sheet's bonusTags.
 export function tagsAllowed(originId: OriginId, sheet: CharacterSheet): number {
-  return CREATION_RULES.tagCount + getOrigin(originId).bonusTags + sheet.bonusTags
+  const effects = traitEffects(originId, sheet)
+  return (
+    CREATION_RULES.tagCount +
+    effects.extraTags +
+    effects.limitedTags.length +
+    effects.autoTags.length +
+    sheet.bonusTags
+  )
+}
+
+// Perks chosen at creation: 1, or 2 for a Survivor who took one trait.
+export function perksRequired(originId: OriginId, sheet: CharacterSheet): number {
+  return CREATION_RULES.startingPerks + traitEffects(originId, sheet).extraPerks
 }
 
 // Skill ranks to spend at creation: skillPointsBase + INT.
@@ -84,17 +114,24 @@ export function skillPointsLeft(sheet: CharacterSheet): number {
   return skillPointsTotal(sheet) - (totalRanks - freeRanks)
 }
 
-// The lowest and highest a skill can be set to during creation.
-// A tagged skill can't drop below its free bonus.
-export function skillLimits(sheet: CharacterSheet, skill: SkillName): { min: number; max: number } {
+// The lowest and highest a skill can be set to during creation. A tagged
+// skill can't drop below its free bonus, and a skill the character can't use
+// (Mister Handy without the Pincer) can't have ranks at all.
+export function skillLimits(
+  originId: OriginId,
+  sheet: CharacterSheet,
+  skill: SkillName,
+): { min: number; max: number } {
+  const blocked = traitEffects(originId, sheet).blockedSkills.includes(skill)
   return {
     min: sheet.tags.includes(skill) ? CREATION_RULES.tagBonus : 0,
-    max: CREATION_RULES.creationSkillMax,
+    max: blocked ? 0 : CREATION_RULES.creationSkillMax,
   }
 }
 
-// Tag or untag a skill, adjusting its rank by the tag bonus.
-// Returns a new sheet and leaves the original unchanged.
+// Tag or untag a skill, adjusting its rank by the tag bonus. A tag a trait
+// gives automatically can't be removed. Returns a new sheet and leaves the
+// original unchanged.
 export function toggleTag(
   originId: OriginId,
   sheet: CharacterSheet,
@@ -103,6 +140,7 @@ export function toggleTag(
   const rank = sheet.skills[skill]
 
   if (sheet.tags.includes(skill)) {
+    if (traitEffects(originId, sheet).autoTags.includes(skill)) return sheet
     return {
       ...sheet,
       tags: sheet.tags.filter((tag) => tag !== skill),
@@ -111,6 +149,7 @@ export function toggleTag(
   }
 
   if (sheet.tags.length >= tagsAllowed(originId, sheet)) return sheet
+  if (traitEffects(originId, sheet).blockedSkills.includes(skill)) return sheet
 
   return {
     ...sheet,
@@ -146,25 +185,38 @@ export function isOriginId(value: string | null): value is OriginId {
   return ORIGINS.some((origin) => origin.id === value)
 }
 
+// A saved origin as an OriginId. A missing or unknown one counts as Custom,
+// which has no traits, so the normal rules apply.
+export function originOrCustom(origin: string | null): OriginId {
+  return isOriginId(origin) ? origin : 'custom'
+}
+
+// The part of step 0 a new draft needs before its row is created.
+export function validateNameAndOrigin(draft: CreationDraft): string | null {
+  if (draft.name.trim() === '') return 'Give your character a name'
+  if (!isOriginId(draft.origin)) return 'Choose an origin'
+  return null
+}
+
 // Is this step complete? Returns null if so, or a message saying what's misisng.
 export function validateStep(step: number, draft: CreationDraft): string | null {
-  const { name, origin, sheet } = draft
+  const { origin, sheet } = draft
 
   switch (step) {
     case 0: {
-      if (name.trim() === '') return 'Give your character a name'
-      if (!isOriginId(origin)) return 'Choose an origin'
-      return null
+      const problem = validateNameAndOrigin(draft)
+      if (problem || !isOriginId(origin)) return problem
+      return validateTraitChoices(origin, sheet)
     }
     case 1: {
       if (!isOriginId(origin)) return 'Choose an origin first'
       for (const key of SPECIAL_KEYS) {
-        const { min, max } = specialLimits(origin, key)
+        const { min, max } = specialLimits(origin, sheet, key)
         const value = sheet.special[key]
         if (value < min || value > max)
           return `${SPECIAL_NAMES[key]} must be between ${min} and ${max}`
       }
-      const left = specialPointsLeft(origin, sheet.special)
+      const left = specialPointsLeft(origin, sheet)
       if (left > 0) return `Spend your remaining ${left} S.P.E.C.I.A.L. point(s)`
       if (left < 0) return `You've spent ${-left} S.P.E.C.I.A.L. point(s) too many`
       return null
@@ -173,8 +225,23 @@ export function validateStep(step: number, draft: CreationDraft): string | null 
       if (!isOriginId(origin)) return 'Choose an origin first'
       const allowed = tagsAllowed(origin, sheet)
       if (sheet.tags.length !== allowed) return `Tag exactly ${allowed} skills`
+      const { autoTags, limitedTags, blockedSkills } = traitEffects(origin, sheet)
+      for (const skill of autoTags) {
+        if (!sheet.tags.includes(skill)) return `${skill} must be one of your tag skills`
+      }
+      // Each limited tag needs a tagged skill from its list. Only Brotherhood
+      // has one, so checking each list on its own is enough.
+      for (const list of limitedTags) {
+        if (!sheet.tags.some((tag) => list.includes(tag))) {
+          return `Tag at least one of ${list.join(', ')}`
+        }
+      }
+      for (const skill of blockedSkills) {
+        if (sheet.tags.includes(skill)) return `${skill} can't be tagged without the Pincer`
+        if (sheet.skills[skill] > 0) return `${skill} can't have ranks without the Pincer`
+      }
       for (const skill of SKILL_NAMES) {
-        const { min, max } = skillLimits(sheet, skill)
+        const { min, max } = skillLimits(origin, sheet, skill)
         const rank = sheet.skills[skill]
         if (rank < min || rank > max) return `${skill} must be between ${min} and ${max}`
       }
@@ -184,8 +251,10 @@ export function validateStep(step: number, draft: CreationDraft): string | null 
       return null
     }
     case 3: {
-      if (sheet.perks.length !== CREATION_RULES.startingPerks)
-        return `Choose ${CREATION_RULES.startingPerks} perk`
+      if (!isOriginId(origin)) return 'Choose an origin first'
+      const required = perksRequired(origin, sheet)
+      if (sheet.perks.length !== required)
+        return `Choose ${required} perk${required === 1 ? '' : 's'}`
       if (sheet.perks.some((perk) => perk.name.trim() === '')) return 'Give your perk a name'
       return null
     }

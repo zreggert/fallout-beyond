@@ -1,15 +1,17 @@
 'use client'
 
-import { useState, useTransition } from 'react'
 import { Stepper } from '@/components/ui/stepper'
 import type { LocationName } from '@/domain/rules/reference-data'
 import type { AdjustableField } from '@/domain/schema/sheet-changes.schema'
-import { changeCharacterAction } from '../../_actions/character-actions'
+import { useSheetChange } from '../_hooks/use-sheet-change'
 
-// What a step changes: a sheet tracker, or one hit location's HP. It's the
-// sheet change without its amount; pressing - or + adds amount -1 or 1.
+// What a step changes: a sheet tracker, one hit location's HP, or how many of
+// an item or ammo there are. It's the sheet change without its amount;
+// pressing - or + adds amount -1 or 1.
 export type StepTarget =
-  { type: 'adjust'; field: AdjustableField } | { type: 'adjustLocationHp'; location: LocationName }
+  | { type: 'adjust'; field: AdjustableField }
+  | { type: 'adjustLocationHp'; location: LocationName }
+  | { type: 'adjustQuantity'; list: 'items' | 'ammo'; id: string }
 
 type OneStepTrackerProps = {
   characterId: string
@@ -21,18 +23,10 @@ type OneStepTrackerProps = {
 // A small - value + that changes by 1, for values that rarely change by more:
 // location HP and Poison DR.
 export function OneStepTracker({ characterId, label, value, target }: OneStepTrackerProps) {
-  const [error, setError] = useState<string | null>(null)
-  const [isPending, startTransition] = useTransition()
+  const { save, isPending, error } = useSheetChange(characterId)
 
   function step(amount: 1 | -1) {
-    setError(null)
-    startTransition(async () => {
-      const result = await changeCharacterAction({
-        id: characterId,
-        change: { ...target, amount },
-      })
-      if (!result.ok) setError(result.error)
-    })
+    save({ ...target, amount })
   }
 
   return (
