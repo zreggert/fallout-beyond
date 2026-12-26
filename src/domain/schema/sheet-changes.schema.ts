@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { armorSchema, itemSchema, weaponSchema } from './sheet.schema'
+import { ammoSchema, armorSchema, itemSchema, weaponSchema } from './sheet.schema'
 import { LOCATION_NAMES, TEXT_LIMITS } from '../rules/reference-data'
 
 // The edits a player can make during play. Anything not listed here, like
@@ -28,12 +28,14 @@ const addEntrySchema = z.discriminatedUnion('list', [
   z.object({ type: z.literal('addEntry'), list: z.literal('weapons'), entry: weaponSchema }),
   z.object({ type: z.literal('addEntry'), list: z.literal('armor'), entry: armorSchema }),
   z.object({ type: z.literal('addEntry'), list: z.literal('items'), entry: itemSchema }),
+  z.object({ type: z.literal('addEntry'), list: z.literal('ammo'), entry: ammoSchema }),
 ])
 
 const updateEntrySchema = z.discriminatedUnion('list', [
   z.object({ type: z.literal('updateEntry'), list: z.literal('weapons'), entry: weaponSchema }),
   z.object({ type: z.literal('updateEntry'), list: z.literal('armor'), entry: armorSchema }),
   z.object({ type: z.literal('updateEntry'), list: z.literal('items'), entry: itemSchema }),
+  z.object({ type: z.literal('updateEntry'), list: z.literal('ammo'), entry: ammoSchema }),
 ])
 
 export const sheetChangeSchema = z.discriminatedUnion('type', [
@@ -49,7 +51,7 @@ export const sheetChangeSchema = z.discriminatedUnion('type', [
   updateEntrySchema,
   z.object({
     type: z.literal('removeEntry'),
-    list: z.enum(['weapons', 'armor', 'items']),
+    list: z.enum(['weapons', 'armor', 'items', 'ammo']),
     id: z.uuid(),
   }),
 ])

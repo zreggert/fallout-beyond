@@ -34,6 +34,7 @@ export function createEmptySheet(): CharacterSheet {
     weapons: [],
     armor: [],
     items: [],
+    ammo: [],
     notes: '',
   })
 }

@@ -19,10 +19,13 @@ export function CombatStats({ special }: { special: CharacterSheet['special'] })
   )
 }
 
-// A label beside a value in a small cog, so the whole panel is one short row.
+// A label over a value in a small cog. Stacked, so all three fit side by side
+// in a narrow column. justify-end keeps the cogs level when a label wraps to
+// two lines: the grid makes every cell as tall as the tallest, and each cell
+// stacks its label and cog at the bottom.
 function CombatStat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-center gap-1">
+    <div className="flex flex-col items-center justify-end gap-1 text-center">
       <dt className="text-[10px] leading-tight font-semibold tracking-wide text-zinc-400 uppercase">
         {label}
       </dt>

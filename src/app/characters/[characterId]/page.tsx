@@ -1,11 +1,14 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { isOriginId } from '@/domain/rules/character-creation'
-import { maxHP } from '@/domain/rules/derived-stats'
+import { carryWeight, maxHP } from '@/domain/rules/derived-stats'
+import { carriedWeight } from '@/domain/rules/inventory'
 import { getOrigin } from '@/domain/rules/reference-data'
 import { getMyCharacter } from '@/services/character-service'
 import { NotesEditor } from '../_components/notes-editor'
+import { AmmoTable } from './_components/ammo-table'
 import { CombatStats } from './_components/combat-stats'
+import { GearTable } from './_components/gear-table'
 import { HealthPanel } from './_components/health-panel'
 import { PerksTable } from './_components/perks-table'
 import { SheetHeader } from './_components/sheet-header'
@@ -14,6 +17,7 @@ import { SheetTabs } from './_components/sheet-tabs'
 import { SkillsTable } from './_components/skills-table'
 import { SpecialRow } from './_components/special-row'
 import { StatusStrip } from './_components/status-strip'
+import { WeaponsTable } from './_components/weapons-table'
 
 export default async function CharacterSheetPage(props: PageProps<'/characters/[characterId]'>) {
   const { characterId } = await props.params
@@ -73,14 +77,15 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
             <SheetPanel title="Combat" color="green" tab="stats">
               <CombatStats special={sheet.special} />
             </SheetPanel>
-            <SheetPanel title="Weapons" color="orange" tab="gear">
-              <p className="text-sm text-zinc-500">No weapons yet.</p>
-            </SheetPanel>
             <SheetPanel title="Ammo" color="orange" tab="gear">
-              <p className="text-sm text-zinc-500">No ammo yet.</p>
+              <AmmoTable ammo={sheet.ammo} />
             </SheetPanel>
             <SheetPanel title="Gear" color="green" tab="gear" className="flex-1">
-              <p className="text-sm text-zinc-500">No gear yet.</p>
+              <GearTable
+                items={sheet.items}
+                carried={carriedWeight(sheet)}
+                max={carryWeight(sheet.special)}
+              />
             </SheetPanel>
           </SheetColumn>
 
@@ -92,6 +97,15 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
               <HealthPanel characterId={character.id} sheet={sheet} level={character.level} />
             </SheetPanel>
           </SheetColumn>
+
+          <SheetPanel title="Weapons" color="orange" tab="gear" className="lg:col-span-full">
+            <WeaponsTable
+              weapons={sheet.weapons}
+              special={sheet.special}
+              skills={sheet.skills}
+              tags={sheet.tags}
+            />
+          </SheetPanel>
 
           <SheetPanel title="Notes" color="stone" tab="notes" className="lg:col-span-full">
             <NotesEditor characterId={character.id} notes={sheet.notes} />

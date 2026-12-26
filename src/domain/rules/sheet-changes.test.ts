@@ -113,13 +113,15 @@ describe('poison DR and location HP', () => {
     expect(result).toEqual({ ok: false, error: "Head HP can't go any lower" })
   })
 
-  it('fills in both fields for a sheet saved before they existed', () => {
+  it('fills in fields for a sheet saved before they existed', () => {
     const olderSheet: Record<string, unknown> = { ...state.sheet }
     delete olderSheet.poisonDR
     delete olderSheet.locationHp
+    delete olderSheet.ammo
     const parsed = characterSheetSchema.parse(olderSheet)
 
     expect(parsed.poisonDR).toBe(0)
+    expect(parsed.ammo).toEqual([])
     expect(parsed.locationHp).toEqual({
       Head: 0,
       Torso: 0,
@@ -175,6 +177,12 @@ describe('list entries', () => {
     const removed = applyChange(updated.state, { type: 'removeEntry', list: 'items', id: item.id })
     expect(removed.ok && removed.state.sheet.items).toEqual([])
     expect(removed.ok && removed.event).toMatchObject({ oldValue: used, newValue: null })
+  })
+
+  it('adds ammo to its own list', () => {
+    const ammo = { id: crypto.randomUUID(), caliber: '10mm', quantity: 24 }
+    const result = applyChange(state, { type: 'addEntry', list: 'ammo', entry: ammo })
+    expect(result.ok && result.state.sheet.ammo).toEqual([ammo])
   })
 
   it('refuses to add the same entry twice', () => {

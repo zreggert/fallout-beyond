@@ -1,7 +1,7 @@
 import { maxHP } from './derived-stats'
 import type { AdjustableField, SheetChange } from '@/domain/schema/sheet-changes.schema'
 import { characterSheetSchema } from '@/domain/schema/sheet.schema'
-import type { Armor, CharacterSheet, Item, Weapon } from '@/domain/schema/sheet.schema'
+import type { Ammo, Armor, CharacterSheet, Item, Weapon } from '@/domain/schema/sheet.schema'
 
 /**
  * Sheet changes: every edit made during play is one of these small objects.
@@ -18,7 +18,7 @@ export type CharacterState = {
 }
 
 // What an event's old and new values can be: a number, notes text, a list entry, or nothing.
-export type EventValue = number | string | Weapon | Armor | Item | null
+export type EventValue = number | string | Weapon | Armor | Item | Ammo | null
 
 // What gets written to character_events.
 export type SheetEvent = {
@@ -188,12 +188,12 @@ export function applyChange(state: CharacterState, change: SheetChange): ChangeR
   }
 }
 
-// Puts a changed weapons, armor, or items list back into the sheet.
+// Puts a changed weapons, armor, items, or ammo list back into the sheet.
 // TypeScript can't tell which list type goes with which name here, so the schema
 // checks the finished sheet instead, and gives back a correctyly typed one.
 function withList(
   state: CharacterState,
-  list: 'weapons' | 'armor' | 'items',
+  list: 'weapons' | 'armor' | 'items' | 'ammo',
   entries: unknown[],
   event: SheetEvent,
 ): ChangeResult {

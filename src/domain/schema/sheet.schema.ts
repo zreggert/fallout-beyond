@@ -36,6 +36,12 @@ export const weaponSchema = z.object({
   weight: z.number().min(0),
 })
 
+export const ammoSchema = z.object({
+  id: entryId,
+  caliber: shortText,
+  quantity: nonNegativeInt,
+})
+
 export const armorSchema = z.object({
   id: entryId,
   name: shortText,
@@ -86,6 +92,8 @@ export const characterSheetSchema = z.object({
   weapons: z.array(weaponSchema),
   armor: z.array(armorSchema),
   items: z.array(itemSchema),
+  // Added after the first characters were saved, like poisonDR above.
+  ammo: z.array(ammoSchema).default([]),
   notes: z.string().max(200000),
 })
 
@@ -94,3 +102,4 @@ export type Perk = z.infer<typeof perkSchema>
 export type Weapon = z.infer<typeof weaponSchema>
 export type Armor = z.infer<typeof armorSchema>
 export type Item = z.infer<typeof itemSchema>
+export type Ammo = z.infer<typeof ammoSchema>
