@@ -36,10 +36,7 @@ export function SheetTabs({ children }: { children: ReactNode }) {
         })}
       </div>
 
-      <div
-        data-tab={activeTab}
-        className="group flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(0,4fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr_auto_auto]"
-      >
+      <div data-tab={activeTab} className="group flex flex-col gap-4 lg:grid lg:grid-cols-12">
         {children}
       </div>
     </div>

@@ -56,45 +56,17 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
           caps={sheet.caps}
         />
         <SheetTabs>
-          <SheetPanel
-            title="S.P.E.C.I.A.L."
-            color="teal"
-            tab="stats"
-            className="lg:col-span-2 lg:col-start-1 lg:row-start-1"
-          >
+          <SheetPanel title="S.P.E.C.I.A.L." color="teal" tab="stats" className="lg:col-span-8">
             <SpecialRow special={sheet.special} />
           </SheetPanel>
-
-          <SheetPanel
-            title="Skills"
-            color="orange"
-            tab="skills"
-            className="lg:col-start-1 lg:row-start-2"
-          >
-            <SkillsTable special={sheet.special} skills={sheet.skills} tags={sheet.tags} />
+          <SheetPanel title="Combat" color="green" tab="stats" className="lg:col-span-4">
+            <CombatStats special={sheet.special} />
           </SheetPanel>
 
-          <SheetColumn className="lg:col-start-2 lg:row-start-2">
-            <SheetPanel title="Combat" color="green" tab="stats">
-              <CombatStats special={sheet.special} />
-            </SheetPanel>
-            <SheetPanel title="Ammo" color="orange" tab="gear">
-              <AmmoTable characterId={character.id} ammo={sheet.ammo} />
-            </SheetPanel>
-            <SheetPanel title="Armor" color="teal" tab="gear">
-              <ArmorTable characterId={character.id} armor={sheet.armor} />
-            </SheetPanel>
-            <SheetPanel title="Gear" color="green" tab="gear" className="flex-1">
-              <GearTable
-                characterId={character.id}
-                items={sheet.items}
-                carried={carriedWeight(sheet)}
-                max={carryWeight(sheet.special)}
-              />
-            </SheetPanel>
-          </SheetColumn>
-
-          <SheetColumn className="lg:col-start-3 lg:row-span-2 lg:row-start-1">
+          <SheetPanel title="Skills" color="orange" tab="skills" className="lg:col-span-5">
+            <SkillsTable special={sheet.special} skills={sheet.skills} tags={sheet.tags} />
+          </SheetPanel>
+          <SheetColumn className="lg:col-span-7">
             <SheetPanel title="Perks & Traits" color="sky" tab="skills" className="flex-1">
               <PerksTable perks={sheet.perks} trait={sheet.trait} />
             </SheetPanel>
@@ -103,12 +75,28 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
             </SheetPanel>
           </SheetColumn>
 
+          <SheetPanel title="Ammo" color="orange" tab="gear" className="lg:col-span-5">
+            <AmmoTable characterId={character.id} ammo={sheet.ammo} />
+          </SheetPanel>
+          <SheetPanel title="Armor" color="teal" tab="gear" className="lg:col-span-7">
+            <ArmorTable characterId={character.id} armor={sheet.armor} />
+          </SheetPanel>
+
           <SheetPanel title="Weapons" color="orange" tab="gear" className="lg:col-span-full">
             <WeaponsTable
               weapons={sheet.weapons}
               special={sheet.special}
               skills={sheet.skills}
               tags={sheet.tags}
+            />
+          </SheetPanel>
+
+          <SheetPanel title="Gear" color="green" tab="gear" className="lg:col-span-full">
+            <GearTable
+              characterId={character.id}
+              items={sheet.items}
+              carried={carriedWeight(sheet)}
+              max={carryWeight(sheet.special)}
             />
           </SheetPanel>
 
