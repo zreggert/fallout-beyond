@@ -1,7 +1,7 @@
 import { maxHP } from './derived-stats'
 import type { AdjustableField, SheetChange } from '@/domain/schema/sheet-changes.schema'
 import { characterSheetSchema } from '@/domain/schema/sheet.schema'
-import type { Armor, CharacterSheet, Item, Weapon } from '@/domain/schema/sheet.schema'
+import type { Ammo, Armor, CharacterSheet, Item, Weapon } from '@/domain/schema/sheet.schema'
 
 /**
  * Sheet changes: every edit made during play is one of these small objects.
@@ -18,7 +18,7 @@ export type CharacterState = {
 }
 
 // What an event's old and new values can be: a number, notes text, a list entry, or nothing.
-export type EventValue = number | string | Weapon | Armor | Item | null
+export type EventValue = number | string | Weapon | Armor | Item | Ammo | null
 
 // What gets written to character_events.
 export type SheetEvent = {
@@ -37,6 +37,7 @@ const FIELD_LABELS: Record<AdjustableField, string> = {
   rads: 'Rads',
   caps: 'Caps',
   xp: 'XP',
+  poisonDR: 'Poison DR',
 }
 
 // The highest a tracker can go. HP and Luck are capped by the character's own
@@ -82,6 +83,21 @@ export function applyChange(state: CharacterState, change: SheetChange): ChangeR
         ok: true,
         state: writeField(state, field, newValue),
         event: { type: change.type, path: field, oldValue, newValue },
+      }
+    }
+
+    case 'adjustLocationHp': {
+      const { location, amount } = change
+      const oldValue = state.sheet.locationHp[location]
+      const newValue = Math.max(oldValue + amount, 0)
+      // Raising always changes the value, so this only happens when lowering at 0.
+      if (newValue === oldValue) return { ok: false, error: `${location} HP can't go any lower` }
+
+      const locationHp = { ...state.sheet.locationHp, [location]: newValue }
+      return {
+        ok: true,
+        state: { ...state, sheet: { ...state.sheet, locationHp } },
+        event: { type: change.type, path: `locationHp.${location}`, oldValue, newValue },
       }
     }
 
@@ -172,12 +188,12 @@ export function applyChange(state: CharacterState, change: SheetChange): ChangeR
   }
 }
 
-// Puts a changed weapons, armor, or items list back into the sheet.
+// Puts a changed weapons, armor, items, or ammo list back into the sheet.
 // TypeScript can't tell which list type goes with which name here, so the schema
 // checks the finished sheet instead, and gives back a correctyly typed one.
 function withList(
   state: CharacterState,
-  list: 'weapons' | 'armor' | 'items',
+  list: 'weapons' | 'armor' | 'items' | 'ammo',
   entries: unknown[],
   event: SheetEvent,
 ): ChangeResult {

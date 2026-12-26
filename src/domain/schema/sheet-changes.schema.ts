@@ -1,11 +1,18 @@
 import { z } from 'zod'
-import { armorSchema, itemSchema, weaponSchema } from './sheet.schema'
+import { ammoSchema, armorSchema, itemSchema, weaponSchema } from './sheet.schema'
+import { LOCATION_NAMES, TEXT_LIMITS } from '../rules/reference-data'
 
 // The edits a player can make during play. Anything not listed here, like
 // changing S.P.E.C.I.A.L. or level, can't be sent at all. applyChange in
 // sheet-changes.ts carries them out.
-
-export const ADJUSTABLE_FIELDS = ['hpCurrent', 'luckCurrent', 'rads', 'caps', 'xp'] as const
+export const ADJUSTABLE_FIELDS = [
+  'hpCurrent',
+  'luckCurrent',
+  'rads',
+  'caps',
+  'xp',
+  'poisonDR',
+] as const
 export type AdjustableField = (typeof ADJUSTABLE_FIELDS)[number]
 
 const amount = z
@@ -21,23 +28,30 @@ const addEntrySchema = z.discriminatedUnion('list', [
   z.object({ type: z.literal('addEntry'), list: z.literal('weapons'), entry: weaponSchema }),
   z.object({ type: z.literal('addEntry'), list: z.literal('armor'), entry: armorSchema }),
   z.object({ type: z.literal('addEntry'), list: z.literal('items'), entry: itemSchema }),
+  z.object({ type: z.literal('addEntry'), list: z.literal('ammo'), entry: ammoSchema }),
 ])
 
 const updateEntrySchema = z.discriminatedUnion('list', [
   z.object({ type: z.literal('updateEntry'), list: z.literal('weapons'), entry: weaponSchema }),
   z.object({ type: z.literal('updateEntry'), list: z.literal('armor'), entry: armorSchema }),
   z.object({ type: z.literal('updateEntry'), list: z.literal('items'), entry: itemSchema }),
+  z.object({ type: z.literal('updateEntry'), list: z.literal('ammo'), entry: ammoSchema }),
 ])
 
 export const sheetChangeSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('adjust'), field: z.enum(ADJUSTABLE_FIELDS), amount }),
-  z.object({ type: z.literal('setNotes'), notes: z.string().max(20000) }),
-  z.object({ type: z.literal('setPerkNotes'), perkId: z.uuid(), notes: z.string().max(5000) }),
+  z.object({ type: z.literal('adjustLocationHp'), location: z.enum(LOCATION_NAMES), amount }),
+  z.object({ type: z.literal('setNotes'), notes: z.string().max(TEXT_LIMITS.notes) }),
+  z.object({
+    type: z.literal('setPerkNotes'),
+    perkId: z.uuid(),
+    notes: z.string().max(TEXT_LIMITS.perkNotes),
+  }),
   addEntrySchema,
   updateEntrySchema,
   z.object({
     type: z.literal('removeEntry'),
-    list: z.enum(['weapons', 'armor', 'items']),
+    list: z.enum(['weapons', 'armor', 'items', 'ammo']),
     id: z.uuid(),
   }),
 ])

@@ -36,6 +36,12 @@ export const weaponSchema = z.object({
   weight: z.number().min(0),
 })
 
+export const ammoSchema = z.object({
+  id: entryId,
+  caliber: shortText,
+  quantity: nonNegativeInt,
+})
+
 export const armorSchema = z.object({
   id: entryId,
   name: shortText,
@@ -55,6 +61,9 @@ export const itemSchema = z.object({
   notes: shortText,
 })
 
+// Current HP for each hit location. Mostly used by robots and power armor pieces.
+const locationHpSchema = z.record(z.enum(LOCATION_NAMES), nonNegativeInt)
+
 export const characterSheetSchema = z.object({
   version: z.literal(1),
   // Concept & origin details (name and origin themselves are table columns)
@@ -73,10 +82,18 @@ export const characterSheetSchema = z.object({
   rads: nonNegativeInt,
   luckCurrent: nonNegativeInt,
   caps: nonNegativeInt,
+  // Added after the first characters were saved. When an older sheet without
+  // them is read, the defaults fill them in.
+  poisonDR: nonNegativeInt.default(0),
+  locationHp: locationHpSchema.default(() =>
+    locationHpSchema.parse(Object.fromEntries(LOCATION_NAMES.map((name) => [name, 0]))),
+  ),
   // Inventory
   weapons: z.array(weaponSchema),
   armor: z.array(armorSchema),
   items: z.array(itemSchema),
+  // Added after the first characters were saved, like poisonDR above.
+  ammo: z.array(ammoSchema).default([]),
   notes: z.string().max(200000),
 })
 
@@ -85,3 +102,4 @@ export type Perk = z.infer<typeof perkSchema>
 export type Weapon = z.infer<typeof weaponSchema>
 export type Armor = z.infer<typeof armorSchema>
 export type Item = z.infer<typeof itemSchema>
+export type Ammo = z.infer<typeof ammoSchema>

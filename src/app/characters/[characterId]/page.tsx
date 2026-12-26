@@ -1,13 +1,23 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import type { ReactNode } from 'react'
-import { headingVariants } from '@/components/ui/variant-styles'
 import { isOriginId } from '@/domain/rules/character-creation'
-import { maxHP } from '@/domain/rules/derived-stats'
-import { SKILLS, getOrigin } from '@/domain/rules/reference-data'
+import { carryWeight, maxHP } from '@/domain/rules/derived-stats'
+import { carriedWeight } from '@/domain/rules/inventory'
+import { getOrigin } from '@/domain/rules/reference-data'
 import { getMyCharacter } from '@/services/character-service'
-import { DerivedStatsGrid, SpecialGrid } from '../_components/stat-grids'
-import { StatusTrackers } from '../_components/status-tracker'
+import { AmmoTable } from './_components/ammo-table'
+import { CombatStats } from './_components/combat-stats'
+import { GearTable } from './_components/gear-table'
+import { HealthPanel } from './_components/health-panel'
+import { NotesEditor } from './_components/notes-editor'
+import { PerksTable } from './_components/perks-table'
+import { SheetHeader } from './_components/sheet-header'
+import { SheetColumn, SheetPanel } from './_components/sheet-panel'
+import { SheetTabs } from './_components/sheet-tabs'
+import { SkillsTable } from './_components/skills-table'
+import { SpecialRow } from './_components/special-row'
+import { StatusStrip } from './_components/status-strip'
+import { WeaponsTable } from './_components/weapons-table'
 
 export default async function CharacterSheetPage(props: PageProps<'/characters/[characterId]'>) {
   const { characterId } = await props.params
@@ -21,114 +31,87 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
 
   return (
     <main className="min-h-screen bg-zinc-950 p-6">
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div>
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div className="space-y-2">
           <Link href="/characters" className="text-sm text-zinc-400 hover:text-green-300">
             ← My characters
           </Link>
-          <h1 className={`${headingVariants.page} mt-2`}>{character.name}</h1>
-          <p className="text-sm text-zinc-400">
-            {originName} - Level {character.level} - {character.xp} XP
-          </p>
+          <SheetHeader
+            characterId={character.id}
+            name={character.name}
+            originName={originName}
+            level={character.level}
+            xp={character.xp}
+          />
         </div>
 
-        <SheetSection title="Status">
-          <StatusTrackers
-            characterId={character.id}
-            hpCurrent={sheet.hpCurrent}
-            maxHp={maxHP(sheet.special, character.level)}
-            luckCurrent={sheet.luckCurrent}
-            maxLuck={sheet.special.LCK}
-            rads={sheet.rads}
-            caps={sheet.caps}
-          />
-        </SheetSection>
-        <SheetSection title="S.P.E.C.I.A.L.">
-          <SpecialGrid special={sheet.special} />
-        </SheetSection>
+        <StatusStrip
+          characterId={character.id}
+          hpCurrent={sheet.hpCurrent}
+          maxHp={maxHP(sheet.special, character.level)}
+          luckCurrent={sheet.luckCurrent}
+          maxLuck={sheet.special.LCK}
+          rads={sheet.rads}
+          caps={sheet.caps}
+        />
+        <SheetTabs>
+          <SheetPanel
+            title="S.P.E.C.I.A.L."
+            color="teal"
+            tab="stats"
+            className="lg:col-span-2 lg:col-start-1 lg:row-start-1"
+          >
+            <SpecialRow special={sheet.special} />
+          </SheetPanel>
 
-        <SheetSection title="Derived Stats">
-          <DerivedStatsGrid special={sheet.special} level={character.level} />
-        </SheetSection>
+          <SheetPanel
+            title="Skills"
+            color="orange"
+            tab="skills"
+            className="lg:col-start-1 lg:row-start-2"
+          >
+            <SkillsTable special={sheet.special} skills={sheet.skills} tags={sheet.tags} />
+          </SheetPanel>
 
-        <SheetSection title="Skills">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-xs text-zinc-500">
-                <th className="pb-2 font-normal">Skill</th>
-                <th className="pb-2 font-normal">Attr</th>
-                <th className="pb-2 text-right font-normal">Rank</th>
-                <th className="pb-2 text-right font-normal" title="Attribute + rank">
-                  TN
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800">
-              {SKILLS.map((skill) => {
-                const tagged = sheet.tags.includes(skill.name)
-                const rank = sheet.skills[skill.name]
+          <SheetColumn className="lg:col-start-2 lg:row-start-2">
+            <SheetPanel title="Combat" color="green" tab="stats">
+              <CombatStats special={sheet.special} />
+            </SheetPanel>
+            <SheetPanel title="Ammo" color="orange" tab="gear">
+              <AmmoTable ammo={sheet.ammo} />
+            </SheetPanel>
+            <SheetPanel title="Gear" color="green" tab="gear" className="flex-1">
+              <GearTable
+                items={sheet.items}
+                carried={carriedWeight(sheet)}
+                max={carryWeight(sheet.special)}
+              />
+            </SheetPanel>
+          </SheetColumn>
 
-                return (
-                  <tr key={skill.name}>
-                    <td
-                      className={`py-1 ${tagged ? 'font-semibold text-green-300' : 'text-zinc-200'}`}
-                    >
-                      {skill.name}
-                      {tagged && <span className="ml-1 text-xs text-zinc-500">(tag)</span>}
-                    </td>
-                    <td className="py-1 text-zinc-500">{skill.attr}</td>
-                    <td className="py-1 text-right text-zinc-500">{rank}</td>
-                    <td className="py-1 text-right text-zinc-500">
-                      {sheet.special[skill.attr] + rank}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </SheetSection>
-        <SheetSection title="Perks">
-          {sheet.perks.length === 0 ? (
-            <p className="text-sm text-zinc-500">No perks yet.</p>
-          ) : (
-            <ul className="space-y-3">
-              {sheet.perks.map((perk) => (
-                <li key={perk.id}>
-                  <p className="font-semibold text-zinc-100">
-                    {perk.name}
-                    <span className="ml-2 text-xs font-normal text-zinc-500">Rank {perk.rank}</span>
-                  </p>
-                  {perk.notes && (
-                    <p className="text-sm whitespace-pre-line text-zinc-400">{perk.notes}</p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </SheetSection>
-        <SheetSection title="Gear">
-          <p className="text-sm text-zinc-500">
-            No gear yet. Adding weapons, armor and items come with sheet editing.
-          </p>
-        </SheetSection>
-        <SheetSection title="Notes">
-          {sheet.notes ? (
-            <p className="text-sm whitespace-pre-line text-zinc-300">{sheet.notes}</p>
-          ) : (
-            <p className="text-sm text-zinc-500">No notes yet.</p>
-          )}
-        </SheetSection>
+          <SheetColumn className="lg:col-start-3 lg:row-span-2 lg:row-start-1">
+            <SheetPanel title="Perks & Traits" color="sky" tab="skills" className="flex-1">
+              <PerksTable perks={sheet.perks} trait={sheet.trait} />
+            </SheetPanel>
+            <SheetPanel title="Health" color="rose" tab="stats">
+              <HealthPanel characterId={character.id} sheet={sheet} level={character.level} />
+            </SheetPanel>
+          </SheetColumn>
+
+          <SheetPanel title="Weapons" color="orange" tab="gear" className="lg:col-span-full">
+            <WeaponsTable
+              weapons={sheet.weapons}
+              special={sheet.special}
+              skills={sheet.skills}
+              tags={sheet.tags}
+            />
+          </SheetPanel>
+
+          <SheetPanel title="Notes" color="stone" tab="notes" className="lg:col-span-full">
+            <NotesEditor characterId={character.id} notes={sheet.notes} />
+          </SheetPanel>
+        </SheetTabs>
       </div>
     </main>
-  )
-}
-
-// One bordered box on the sheet with a heading. Only this page uses it.
-function SheetSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="rounded-lg border border-green-900 bg-zinc-900 p-4">
-      <h2 className={headingVariants.section}>{title}</h2>
-      {children}
-    </section>
   )
 }
