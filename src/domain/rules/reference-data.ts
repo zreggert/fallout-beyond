@@ -162,6 +162,9 @@ export const LOCATIONS = [
 ] as const
 export type LocationName = (typeof LOCATIONS)[number]['name']
 export const LOCATION_NAMES = LOCATIONS.map((l) => l.name)
+// Where armor can be worn: one hit location, or the whole body ('All'), like
+// a vault suit.
+export const ARMOR_LOCATIONS = [...LOCATION_NAMES, 'All'] as const
 
 export const DAMAGE_TYPES = ['Physical', 'Energy', 'Radiation', 'Poison'] as const
 export type DamageType = (typeof DAMAGE_TYPES)[number]

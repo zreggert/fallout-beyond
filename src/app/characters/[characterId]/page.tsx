@@ -6,6 +6,7 @@ import { carriedWeight } from '@/domain/rules/inventory'
 import { getOrigin } from '@/domain/rules/reference-data'
 import { getMyCharacter } from '@/services/character-service'
 import { AmmoTable } from './_components/ammo-table'
+import { ArmorTable } from './_components/armor-table'
 import { CombatStats } from './_components/combat-stats'
 import { GearTable } from './_components/gear-table'
 import { HealthPanel } from './_components/health-panel'
@@ -79,6 +80,9 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
             </SheetPanel>
             <SheetPanel title="Ammo" color="orange" tab="gear">
               <AmmoTable characterId={character.id} ammo={sheet.ammo} />
+            </SheetPanel>
+            <SheetPanel title="Armor" color="teal" tab="gear">
+              <ArmorTable characterId={character.id} armor={sheet.armor} />
             </SheetPanel>
             <SheetPanel title="Gear" color="green" tab="gear" className="flex-1">
               <GearTable
