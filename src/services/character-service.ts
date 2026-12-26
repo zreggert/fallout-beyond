@@ -18,6 +18,7 @@ import {
   CREATION_STEPS,
   CreationDraft,
   createEmptySheet,
+  firstCreationStep,
   isOriginId,
   originOrCustom,
   startingSkills,
@@ -27,9 +28,10 @@ import {
   validateStep,
 } from '@/domain/rules/character-creation'
 import { maxHP, maxLuckPoints } from '@/domain/rules/derived-stats'
+import { respecProblem, respecSheet } from '@/domain/rules/respec'
 import { applyChange } from '@/domain/rules/sheet-changes'
 import type { OriginId } from '@/domain/rules/reference-data'
-import { traitEffects, validateTraitChoices } from '@/domain/rules/traits'
+import { traitEffects } from '@/domain/rules/traits'
 import type { SheetChange } from '@/domain/schema/sheet-changes.schema'
 import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 
@@ -87,7 +89,7 @@ export async function createDraft(name: string, origin: string): Promise<Charact
     ownerId: user.id,
     name: draft.name,
     origin,
-    creationStep: validateTraitChoices(origin, draft.sheet) ? 0 : 1,
+    creationStep: firstCreationStep(origin, draft.sheet),
     sheet: withStartingValues(origin, draft.sheet),
   })
 
@@ -164,6 +166,31 @@ export async function finishCreation(id: string): Promise<CharacterResult> {
     },
     creationStep: REVIEW_STEP,
     creationComplete: true,
+  })
+  if (!updated) notFound()
+
+  return { ok: true, character: updated }
+}
+
+// Sends a finished character back to the creation wizard with its creation
+// choices cleared (see respec.ts). Gear, caps, notes and trackers stay, and
+// finishing the wizard again refills HP and Luck.
+export async function respecCharacter(id: string): Promise<CharacterResult> {
+  const supabase = await createClient()
+  const user = await requireUser(supabase)
+  const character = await loadOwnCharacter(supabase, user.id, id)
+
+  if (!character.creationComplete)
+    return { ok: false, error: 'This character is still in creation' }
+  const problem = respecProblem(character.level)
+  if (problem) return { ok: false, error: problem }
+
+  const origin = originOrCustom(character.origin)
+  const sheet = respecSheet(origin, character.sheet)
+  const updated = await updateCharacter(supabase, id, {
+    sheet,
+    creationStep: firstCreationStep(origin, sheet),
+    creationComplete: false,
   })
   if (!updated) notFound()
 

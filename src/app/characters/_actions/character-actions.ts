@@ -8,6 +8,7 @@ import {
   createDraft,
   deleteMyCharacter,
   finishCreation,
+  respecCharacter,
   saveCreationStep,
 } from '@/services/character-service'
 import { shareEntry } from '@/services/catalog-service'
@@ -65,6 +66,17 @@ export async function finishCreationAction(id: string): Promise<FormState> {
 
   revalidatePath('/characters')
   redirect(`/characters/${id}`)
+}
+
+// The sheet's Respec button. On success it goes straight to the wizard, so
+// only errors come back.
+export async function respecCharacterAction(id: string): Promise<FormState> {
+  const result = await respecCharacter(id)
+  if (!result.ok) return { error: result.error }
+
+  revalidatePath('/characters')
+  revalidatePath(`/characters/${id}`)
+  redirect(`/characters/${id}/create`)
 }
 
 // <form action={deleteCharacterAction.bind(null, character.id)}>
