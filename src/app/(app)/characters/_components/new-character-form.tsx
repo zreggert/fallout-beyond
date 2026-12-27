@@ -1,7 +1,10 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { createCharacterAction, type FormState } from '@/app/characters/_actions/character-actions'
+import {
+  createCharacterAction,
+  type FormState,
+} from '@/app/(app)/characters/_actions/character-actions'
 import { buttonVariants, fieldVariants } from '@/components/ui/variant-styles'
 import { OriginPicker } from './origin-picker'
 

@@ -1,4 +1,4 @@
-import { OriginPicker } from '@/app/characters/_components/origin-picker'
+import { OriginPicker } from '@/app/(app)/characters/_components/origin-picker'
 import { fieldVariants } from '@/components/ui/variant-styles'
 import { isOriginId } from '@/domain/rules/character-creation'
 import type { CharacterSheet } from '@/domain/schema/sheet.schema'
