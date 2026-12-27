@@ -14,7 +14,7 @@ export default async function CreateCharacterPage(
   if (character.creationComplete) redirect(`/characters/${characterId}`)
 
   return (
-    <main className="min-h-screen bg-zinc-950 p-6">
+    <main className="flex-1 p-6">
       <div className="mx-auto max-w-3xl">
         <Link href="/characters" className="text-sm text-zinc-400 hover:text-green-300">
           ← My characters

@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { RETURN_PATH_COOKIE, RETURN_PATH_MAX_AGE } from '@/lib/utils/return-path'
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -45,7 +46,22 @@ export async function updateSession(request: NextRequest) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone()
     url.pathname = '/login'
-    return NextResponse.redirect(url)
+    url.search = ''
+    const response = NextResponse.redirect(url)
+
+    // Remember the page they were opening (an invite link), so the login callback can
+    // send them back to it. Only for pages: a form post or home page has nothing
+    // to come back to.
+    const { pathname, search } = request.nextUrl
+    if (request.method === 'GET' && pathname !== '/') {
+      response.cookies.set(RETURN_PATH_COOKIE, pathname + search, {
+        httpOnly: true,
+        sameSite: 'lax',
+        maxAge: RETURN_PATH_MAX_AGE,
+        path: '/',
+      })
+    }
+    return response
   }
   // IMPORTANT: You *must* return the supabaseResponse object as it is. If you're
   // creating a new response object with NextResponse.next() make sure to:

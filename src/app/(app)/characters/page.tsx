@@ -7,7 +7,7 @@ export default async function MyCharactersPage() {
   const characters = await listMyCharacters()
 
   return (
-    <main className="min-h-screen bg-zinc-950 p-6">
+    <main className="flex-1 p-6">
       <div className="mx-auto max-w-2xl">
         <div className="mb-6 flex items-center justify-between">
           <h1 className={headingVariants.page}>My characters</h1>

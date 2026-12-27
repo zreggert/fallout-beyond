@@ -12,6 +12,7 @@ export type Character = {
   creationStep: number
   creationComplete: boolean
   sheet: CharacterSheet
+  campaignId: string | null
   createdAt: string
   updatedAt: string
   revision: number
@@ -20,7 +21,7 @@ export type Character = {
 // The list page only needs a few columns, not the whole sheet.
 export type CharacterSummary = Pick<
   Character,
-  'id' | 'name' | 'origin' | 'level' | 'creationComplete' | 'updatedAt'
+  'id' | 'name' | 'origin' | 'level' | 'campaignId' | 'creationComplete' | 'updatedAt'
 >
 
 // What the service passes in. Only the fields it's allowed to set.
@@ -47,5 +48,5 @@ export type CharacterEdit = {
 export type CharacterRow = Tables<'characters'>
 export type SummaryRow = Pick<
   CharacterRow,
-  'id' | 'name' | 'origin' | 'level' | 'creation_complete' | 'updated_at'
+  'id' | 'name' | 'origin' | 'level' | 'campaign_id' | 'creation_complete' | 'updated_at'
 >
