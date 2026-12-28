@@ -24,7 +24,7 @@ export function InviteLink({ campaignId, inviteCode }: InviteLinkProps) {
     () => window.location.origin,
     () => '',
   )
-  const link = siteAddress && `${siteAddress}/join/${inviteCode}`
+  const link = siteAddress && `${siteAddress}/campaigns/join/${inviteCode}`
 
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)

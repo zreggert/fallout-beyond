@@ -149,9 +149,15 @@ export async function getJoinPage(code: string): Promise<JoinPage | null> {
   const invite = await findInvite(supabase, code)
   if (!invite) return null
 
-  const characters = await listCharactersByOwner(supabase, user.id)
+  // The database only lets you load a campaign you run or have a character in,
+  // so finding it means you're already part of it.
+  const [characters, campaign] = await Promise.all([
+    listCharactersByOwner(supabase, user.id),
+    findCampaignById(supabase, invite.id),
+  ])
   return {
     invite,
+    alreadyIn: campaign !== null,
     characters: characters.filter(
       (character) => character.creationComplete && character.campaignId === null,
     ),
