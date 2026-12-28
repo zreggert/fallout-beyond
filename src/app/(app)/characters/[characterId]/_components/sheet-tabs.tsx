@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { ReadOnly } from './read-only'
 import { SHEET_TABS, type SheetTabId } from './sheet-tab-list'
 
 // The sheet's tab bar (below lg) and the grid the panels sit in.
@@ -8,7 +9,15 @@ import { SHEET_TABS, type SheetTabId } from './sheet-tab-list'
 // itself only when data-tab matches its own tab (see sheet-panel.tsx). From lg
 // up the tab bar is hidden and every panel shows. So the page can arrange
 // panels in any columns it likes, whichever tab they belong to.
-export function SheetTabs({ children }: { children: ReactNode }) {
+// readOnly turns off the controls in the panels, but not the tab bar, so a GM
+// can still move between tabs.
+export function SheetTabs({
+  readOnly = false,
+  children,
+}: {
+  readOnly?: boolean
+  children: ReactNode
+}) {
   const [activeTab, setActiveTab] = useState<SheetTabId>(SHEET_TABS[0].id)
 
   return (
@@ -36,9 +45,11 @@ export function SheetTabs({ children }: { children: ReactNode }) {
         })}
       </div>
 
-      <div data-tab={activeTab} className="group flex flex-col gap-4 lg:grid lg:grid-cols-12">
-        {children}
-      </div>
+      <ReadOnly when={readOnly}>
+        <div data-tab={activeTab} className="group flex flex-col gap-4 lg:grid lg:grid-cols-12">
+          {children}
+        </div>
+      </ReadOnly>
     </div>
   )
 }

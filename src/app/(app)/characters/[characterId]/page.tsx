@@ -8,7 +8,7 @@ import { getOrigin } from '@/domain/rules/reference-data'
 import { respecProblem } from '@/domain/rules/respec'
 import { characterTraits, traitEffects } from '@/domain/rules/traits'
 import { getCatalog } from '@/services/catalog-service'
-import { getMyCharacter } from '@/services/character-service'
+import { getCharacterSheet } from '@/services/character-service'
 import { AmmoTable } from './_components/ammo-table'
 import { ArmorTable } from './_components/armor-table'
 import { CombatStats } from './_components/combat-stats'
@@ -17,6 +17,7 @@ import { GearTable } from './_components/gear-table'
 import { HealthPanel } from './_components/health-panel'
 import { NotesEditor } from './_components/notes-editor'
 import { PerksTable } from './_components/perks-table'
+import { ReadOnly } from './_components/read-only'
 import { RespecButton } from './_components/respec-button'
 import { SheetHeader } from './_components/sheet-header'
 import { SheetColumn, SheetPanel } from './_components/sheet-panel'
@@ -30,10 +31,34 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
   const { characterId } = await props.params
   // The shared list is for the Add dialogs' suggestions. It doesn't depend on
   // the character, so both load at once.
-  const [character, catalog] = await Promise.all([getMyCharacter(characterId), getCatalog()])
+  const [{ character, viewer }, catalog] = await Promise.all([
+    getCharacterSheet(characterId),
+    getCatalog(),
+  ])
 
-  // Drafts belong in the wizard until they're finished.
-  if (!character.creationComplete) redirect(`/characters/${characterId}/create`)
+  // The GM of the character's campaign, looking at someone else's sheet.
+  const gm = viewer.role === 'gm' ? viewer : null
+
+  // Drafts belong in the wizard until they're finished. Only the owner can use the
+  // wizard, so the GM is told instead (a draft here is a character mid-respec).
+  if (!character.creationComplete) {
+    if (!gm) redirect(`/characters/${characterId}/create`)
+    return (
+      <main className="flex flex-1 items-center justify-center p-6">
+        <div className="w-full max-w-md rounded-lg border border-green-900 bg-zinc-900 p-6 text-center">
+          <p className="mb-4 text-zinc-300">
+            {gm.playerName} is rebuilding {character.name}. Check back once they&apos;ve finished.
+          </p>
+          <Link
+            href={`/campaigns/${gm.campaign.id}`}
+            className="text-green-400 underline hover:text-green-300"
+          >
+            Back to {gm.campaign.name}
+          </Link>
+        </div>
+      </main>
+    )
+  }
 
   const { sheet } = character
   const originName = isOriginId(character.origin) ? getOrigin(character.origin).name : 'No origin'
@@ -48,23 +73,44 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <Link href="/characters" className="text-sm text-zinc-400 hover:text-green-300">
-              ← My characters
-            </Link>
-            {!respecProblem(character.level) && (
+            {gm ? (
+              <Link
+                href={`/campaigns/${gm.campaign.id}`}
+                className="text-sm text-zinc-400 hover:text-green-300"
+              >
+                ← {gm.campaign.name}
+              </Link>
+            ) : (
+              <Link href="/characters" className="text-sm text-zinc-400 hover:text-green-300">
+                ← My characters
+              </Link>
+            )}
+
+            {!gm && !respecProblem(character.level) && (
               <RespecButton characterId={character.id} name={character.name} />
             )}
           </div>
-          <SheetHeader
-            characterId={character.id}
-            name={character.name}
-            originName={originName}
-            level={character.level}
-            xp={character.xp}
-          />
+          {gm && (
+            <p
+              role="status"
+              className="rounded border border-amber-700 bg-amber-950/40 px-3 py-2 text-sm text-amber-200"
+            >
+              {gm.playerName}&apos;s character, in your campaign {gm.campaign.name}. You can look,
+              but only {gm.playerName} can make changes.
+            </p>
+          )}
+          <ReadOnly when={gm !== null}>
+            <SheetHeader
+              characterId={character.id}
+              name={character.name}
+              originName={originName}
+              level={character.level}
+              xp={character.xp}
+            />
+          </ReadOnly>
         </div>
 
-        {originNeeds && (
+        {!gm && originNeeds && (
           <FinishOrigin
             characterId={character.id}
             origin={character.origin}
@@ -74,17 +120,20 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
             needed={originNeeds}
           />
         )}
-        <StatusStrip
-          characterId={character.id}
-          hpCurrent={sheet.hpCurrent}
-          maxHp={maxHP(sheet.special, character.level)}
-          luckCurrent={sheet.luckCurrent}
-          maxLuck={maxLuckPoints(sheet.special, traits)}
-          rads={sheet.rads}
-          radsImmune={traits.immunities.includes('Radiation')}
-          caps={sheet.caps}
-        />
-        <SheetTabs>
+        <ReadOnly when={gm !== null}>
+          <StatusStrip
+            characterId={character.id}
+            hpCurrent={sheet.hpCurrent}
+            maxHp={maxHP(sheet.special, character.level)}
+            luckCurrent={sheet.luckCurrent}
+            maxLuck={maxLuckPoints(sheet.special, traits)}
+            rads={sheet.rads}
+            radsImmune={traits.immunities.includes('Radiation')}
+            caps={sheet.caps}
+          />
+        </ReadOnly>
+
+        <SheetTabs readOnly={gm !== null}>
           <SheetPanel title="S.P.E.C.I.A.L." color="teal" tab="stats" className="lg:col-span-8">
             <SpecialRow special={sheet.special} />
           </SheetPanel>
