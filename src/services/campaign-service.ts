@@ -1,5 +1,5 @@
 import 'server-only'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import {
@@ -150,11 +150,14 @@ export async function getJoinPage(code: string): Promise<JoinPage | null> {
   if (!invite) return null
 
   // The database only lets you load a campaign you run or have a character in,
-  // so finding it means you're already part of it.
+  // so finding it means you're already part of it. The GM's own characters can't join,
+  // so a GM opening their own link goes to the campaign.
   const [characters, campaign] = await Promise.all([
     listCharactersByOwner(supabase, user.id),
     findCampaignById(supabase, invite.id),
   ])
+
+  if (campaign?.gmId === user.id) redirect(`/campaigns/${campaign.id}`)
   return {
     invite,
     alreadyIn: campaign !== null,
@@ -164,19 +167,20 @@ export async function getJoinPage(code: string): Promise<JoinPage | null> {
   }
 }
 
+const JOIN_ERRORS = {
+  'invalid-code': 'This invite link no longer works. Ask your GM for a new one.',
+  'cannot-join':
+    "That character can't join: it must be yours finished, and not in another campaign.",
+  'runs-campaign': "You run this campaign, so your characters can't join it.",
+} as const
+
 export async function joinCampaign(code: string, characterId: string): Promise<JoinResult> {
   const supabase = await createClient()
   await requireUser(supabase)
 
   const outcome = await joinCampaignRpc(supabase, code, characterId)
   if (outcome.ok) return outcome
-  return {
-    ok: false,
-    error:
-      outcome.reason === 'invalid-code'
-        ? 'This invite link no longer works. Ask your GM for a new one.'
-        : "That character can't join: it must be yours, finished, and not in another campaign.",
-  }
+  return { ok: false, error: JOIN_ERRORS[outcome.reason] }
 }
 
 // The player takes their own character out of the campaign.

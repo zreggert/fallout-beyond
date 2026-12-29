@@ -3,7 +3,7 @@ import { headingVariants } from '@/components/ui/variant-styles'
 import { getJoinPage } from '@/services/campaign-service'
 import { JoinForm } from './_components/join-form'
 
-const panel = 'rounded-lg border borer-green-900 bg-zinc-900 p-6'
+const panel = 'rounded-lg border border-green-900 bg-zinc-900 p-6'
 
 // Where an invite link goes. Logged-out players are sent to log in first and
 // come back here afterwards (see proxy.ts)

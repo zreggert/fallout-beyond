@@ -34,7 +34,7 @@ export type CampaignView = {
 // could join it (finished, and not in a campaign already).
 export type JoinPage = {
   invite: InvitePreview
-  // You run this campaign or have a character in it, so its page will open.
+  // You have a character in this campaign already.
   alreadyIn: boolean
   characters: CharacterSummary[]
 }

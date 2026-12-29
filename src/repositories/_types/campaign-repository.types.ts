@@ -30,7 +30,8 @@ export type InvitePreview = {
 
 // What can go wrong joining, so the service can say which.
 export type JoinOutcome =
-  { ok: true; campaignId: string } | { ok: false; reason: 'invalid-code' | 'cannot-join' }
+  | { ok: true; campaignId: string }
+  | { ok: false; reason: 'invalid-code' | 'cannot-join' | 'runs-campaign' }
 
 export type CampaignRow = Tables<'campaigns'>
 

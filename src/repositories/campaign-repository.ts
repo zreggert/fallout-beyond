@@ -15,6 +15,7 @@ const CAMPAIGN_COLUMNS = 'id, name, gm_id, invite_code, created_at'
 // The error codes the campaign functions raise (see the campaigns migration).
 const INVALID_CODE = 'P0002'
 const NOT_ALLOWED = 'P0001'
+const RUNS_CAMPAIGN = 'P0003'
 
 function toCampaign(row: CampaignRow): Campaign {
   return {
@@ -163,6 +164,7 @@ export async function joinCampaign(
 
   if (error?.code === INVALID_CODE) return { ok: false, reason: 'invalid-code' }
   if (error?.code === NOT_ALLOWED) return { ok: false, reason: 'cannot-join' }
+  if (error?.code === RUNS_CAMPAIGN) return { ok: false, reason: 'runs-campaign' }
   if (error) {
     throw new Error(`Could not join the campaign: ${error.message}`, { cause: error })
   }
