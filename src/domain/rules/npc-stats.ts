@@ -46,10 +46,11 @@ export function suggestCreatureStats({
   }
 }
 
-// Characters: Defense, Initiative, melee bonus work as for player
-// characters, with extra Initiative for Notable and Major. HP is END + Level, plus
-// LCK for Notable or twice LCK for Major. Normal characters have no Luck points;
-// Notable have half their LCK (rounded up), Major all of it.
+// Characters: Defense, Initiative and melee bonus work as for player characters,
+// with extra Initiative for Notable and Major. Carry weight is 50 + 10 x STR, as the
+// book's NPCs are printed. HP is END + Level, plus LCK for Notable or twice LCK for
+// Major. Normal characters have no Luck points; Notable have half their LCK (rounded
+// up), Major all of it.
 export function suggestCharacterStats({
   tier,
   level,
