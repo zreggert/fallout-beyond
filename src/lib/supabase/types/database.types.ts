@@ -23,7 +23,59 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "campaigns": {
+            "bestiary_entries": {
+                  Row: {
+                    "created_at": string,"data": NonNullable<Json>,"id": string,"kind": string | null,"level": number | null,"name": string | null,"name_key": string | null,"shared_by": string | null,"tier": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"data": NonNullable<Json>,"id"?: string,"kind"?: never,"level"?: never,"name"?: never,"name_key"?: never,"shared_by"?: string | null,"tier"?: never,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"kind"?: never,"level"?: never,"name"?: never,"name_key"?: never,"shared_by"?: string | null,"tier"?: never,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bestiary_entries_shared_by_fkey"
+      columns: ["shared_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"campaign_npcs": {
+                  Row: {
+                    "campaign_id": string,"category_id": string | null,"created_at": string,"essential": boolean,"npc_id": string,"reaction": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_id": string,"category_id"?: string | null,"created_at"?: string,"essential"?: boolean,"npc_id": string,"reaction"?: string | null
+                  }
+                  Update: {
+                    "campaign_id"?: string,"category_id"?: string | null,"created_at"?: string,"essential"?: boolean,"npc_id"?: string,"reaction"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "campaign_npcs_campaign_id_category_id_fkey"
+      columns: ["campaign_id","category_id"]
+isOneToOne: false
+      referencedRelation: "npc_categories"
+      referencedColumns: ["campaign_id","id"]
+    },{
+      foreignKeyName: "campaign_npcs_campaign_id_fkey"
+      columns: ["campaign_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "campaign_npcs_npc_id_fkey"
+      columns: ["npc_id"]
+isOneToOne: false
+      referencedRelation: "npcs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"campaigns": {
                   Row: {
                     "created_at": string,"gm_id": string,"id": string,"invite_code": string,"name": string
                   }
@@ -110,6 +162,46 @@ isOneToOne: false
     },{
       foreignKeyName: "characters_owner_id_fkey"
       columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"npc_categories": {
+                  Row: {
+                    "campaign_id": string,"created_at": string,"id": string,"name": string,"name_key": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_id": string,"created_at"?: string,"id"?: string,"name": string,"name_key"?: never
+                  }
+                  Update: {
+                    "campaign_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"name_key"?: never
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "npc_categories_campaign_id_fkey"
+      columns: ["campaign_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"npcs": {
+                  Row: {
+                    "created_at": string,"data": NonNullable<Json>,"gm_id": string,"id": string,"kind": string | null,"level": number | null,"name": string | null,"tier": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"data": NonNullable<Json>,"gm_id"?: string,"id"?: string,"kind"?: never,"level"?: never,"name"?: never,"tier"?: never,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"gm_id"?: string,"id"?: string,"kind"?: never,"level"?: never,"name"?: never,"tier"?: never,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "npcs_gm_id_fkey"
+      columns: ["gm_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
