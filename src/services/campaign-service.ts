@@ -170,7 +170,7 @@ export async function getJoinPage(code: string): Promise<JoinPage | null> {
 const JOIN_ERRORS = {
   'invalid-code': 'This invite link no longer works. Ask your GM for a new one.',
   'cannot-join':
-    "That character can't join: it must be yours finished, and not in another campaign.",
+    "That character can't join: it must be yours, finished, and not in another campaign.",
   'runs-campaign': "You run this campaign, so your characters can't join it.",
 } as const
 
