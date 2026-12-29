@@ -141,3 +141,71 @@ export type DamageType = (typeof DAMAGE_TYPES)[number]
 
 export const RANGES = ['Close', 'Medium', 'Long', 'Extreme'] as const
 export type Range = (typeof RANGES)[number]
+
+// NPCs (the Denizens of the Wasteland chapter). A creature is a simpler NPC, like a mole
+// rat or a feral ghoul, with Body and Mind instead of S.P.E.C.I.A.L. A character is
+// an intelligent NPC with a full set of S.P.E.C.I.A.L.
+export const NPC_KINDS = ['creature', 'character'] as const
+export type NpcKind = (typeof NPC_KINDS)[number]
+
+// Each kind has its own types: Mighty and Legendary are creatures only,
+// Notable and Major are characters only.
+export const CREATURE_TIERS = ['normal', 'mighty', 'legendary'] as const
+export type CreatureTier = (typeof CREATURE_TIERS)[number]
+export const CHARACTER_TIERS = ['normal', 'notable', 'major'] as const
+export type CharacterTier = (typeof CHARACTER_TIERS)[number]
+
+export const NPC_TIER_NAMES = {
+  normal: 'Normal',
+  mighty: 'Mighty',
+  legendary: 'Legendary',
+  notable: 'Notable',
+  major: 'Major',
+} as const satisfies Record<CreatureTier | CharacterTier, string>
+
+// Creatures use these in place of S.P.E.C.I.A.L. and the 17 skills.
+export const CREATURE_ATTRIBUTES = ['Body', 'Mind'] as const
+export type CreatureAttribute = (typeof CREATURE_ATTRIBUTES)[number]
+export const CREATURE_SKILLS = ['Melee', 'Guns', 'Other'] as const
+export type CreatureSkill = (typeof CREATURE_SKILLS)[number]
+
+// Offered as you type; GMs can add their own, like a faction.
+export const NPC_KEYWORD_SUGGESTIONS = [
+  'Human',
+  'Raider',
+  'Brotherhood',
+  'Ghoul',
+  'Super Mutant',
+  'Robot',
+  'Mutated',
+  'Mammal',
+  'Lizard',
+  'Insect',
+] as const
+
+// The book's guidelines for building NPCs. The app uses them to fill in suggestions
+// and warn about unusual numbers, never to refuse an NPC.
+export const NPC_RULES = {
+  creature: {
+    attributeMin: 4,
+    attributeMax: 12,
+    // Body + Mind = base + half the level, rounded up, plus the type's bonus.
+    attributeTotalBase: 8,
+    attributeTotalBonus: { normal: 0, mighty: 2, legendary: 4 },
+    hpMultiplier: { normal: 1, mighty: 2, legendary: 3 },
+    defense: 1,
+  },
+  character: {
+    attributeMin: 4,
+    attributeMax: 10,
+    // S.P.E.C.I.A.L. total = base + half the level, rounded up.
+    specialTotalBase: { normal: 35, notable: 42, major: 49 },
+    tagSkills: { normal: 2, notable: 3, major: 4 },
+    tagRank: 2,
+    initiativeBonus: { normal: 0, notable: 2, major: 4 },
+    // Extra HP, in multiples of LCK.
+    hpLuckMultiplier: { normal: 0, notable: 1, major: 2 },
+    // The book's NPCs carry 50 + 10 x STR lbs, less than player characters.
+    carryWeight: { base: 50, perStr: 10 },
+  },
+} as const
