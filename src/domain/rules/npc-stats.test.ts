@@ -5,11 +5,19 @@ import {
   expectedBodyAndMind,
   expectedSkillRanks,
   expectedSpecialTotal,
+  npcBudgets,
   npcWarnings,
   suggestCharacterStats,
   suggestCreatureStats,
+  withSuggestedStats,
 } from './npc-stats'
-import { npcSchema, type Creature, type NpcCharacter } from '@/domain/schema/npc.schema'
+import {
+  npcSchema,
+  type CharacterAttack,
+  type Creature,
+  type CreatureAttack,
+  type NpcCharacter,
+} from '@/domain/schema/npc.schema'
 
 // Numbers from the rulebook's stat blocks, to check the rules give the same
 // results as the book.
@@ -137,6 +145,63 @@ describe('character suggestions', () => {
     const character = makeCharacter()
     expect(characterAttackTarget(character, { attribute: 'AGI', skill: 'Small Guns' })).toBe(8)
     expect(characterAttackTarget(character, { attribute: 'PER', skill: 'Big Guns' })).toBe(5)
+  })
+})
+
+// An attack with its TN not filled in yet.
+const ATTACK = {
+  tn: 0,
+  damage: 3,
+  damageType: 'Physical',
+  effects: '',
+  qualities: '',
+  range: null,
+  fireRate: null,
+} as const
+
+describe('npcBudgets', () => {
+  it('counts Body + Mind for creatures', () => {
+    expect(npcBudgets(makeCreature())).toEqual([{ label: 'Body + Mind', used: 14, expected: 14 }])
+  })
+
+  it('counts S.P.E.C.I.A.L., tag skills and skill ranks for characters', () => {
+    expect(npcBudgets(makeCharacter())).toEqual([
+      { label: 'S.P.E.C.I.A.L.', used: 36, expected: 36 },
+      { label: 'Tag skills', used: 2, expected: 2 },
+      { label: 'Skill ranks', used: 11, expected: 11 },
+    ])
+  })
+})
+
+describe('withSuggestedStats', () => {
+  it("fills in a creature's derived numbers and attack TNs", () => {
+    const claws: CreatureAttack = { ...ATTACK, name: 'Claws', attribute: 'Body', skill: 'Melee' }
+    const creature = makeCreature({ hp: 0, initiative: 0, attacks: [claws] })
+
+    expect(withSuggestedStats(creature)).toMatchObject({
+      name: 'Test creature',
+      hp: 20,
+      initiative: 14,
+      defense: 1,
+      attacks: [{ name: 'Claws', tn: 14 }],
+    })
+  })
+
+  it("fills in a character's derived numbers and attack TNs", () => {
+    const pipeGun: CharacterAttack = {
+      ...ATTACK,
+      name: 'Pipe Gun',
+      attribute: 'AGI',
+      skill: 'Small Guns',
+    }
+    const character = makeCharacter({ hp: 0, carryWeight: 0, attacks: [pipeGun] })
+
+    expect(withSuggestedStats(character)).toMatchObject({
+      hp: 8,
+      carryWeight: 110,
+      luckPoints: null,
+      attacks: [{ name: 'Pipe Gun', tn: 8 }],
+    })
   })
 })
 

@@ -111,6 +111,79 @@ export function expectedSkillRanks(tier: CharacterTier, level: number, int: numb
   return CHARACTER.tagSkills[tier] * CHARACTER.tagRank + int + level
 }
 
+// What a character's S.P.E.C.I.A.L. and skill ranks add up to.
+export function specialTotal(special: NpcCharacter['special']): number {
+  return SPECIAL_KEYS.reduce((sum, key) => sum + special[key], 0)
+}
+
+export function skillRankTotal(skills: NpcCharacter['skills']): number {
+  return Object.values(skills).reduce((sum, rank) => sum + (rank ?? 0), 0)
+}
+
+// One of the book's totals, as the form counts it: "Body + Mind: 14 of 14".
+export type NpcBudget = { label: string; used: number; expected: number }
+
+// The totals the form keeps a running count of, for this NPC's kind, type, and level.
+export function npcBudgets(npc: Npc): NpcBudget[] {
+  if (npc.kind === 'creature') {
+    return [
+      {
+        label: 'Body + Mind',
+        used: npc.body + npc.mind,
+        expected: expectedBodyAndMind(npc.tier, npc.level),
+      },
+    ]
+  }
+
+  return [
+    {
+      label: 'S.P.E.C.I.A.L.',
+      used: specialTotal(npc.special),
+      expected: expectedSpecialTotal(npc.tier, npc.level),
+    },
+    {
+      label: 'Tag skills',
+      used: npc.tags.length,
+      expected: CHARACTER.tagSkills[npc.tier],
+    },
+    {
+      label: 'Skill ranks',
+      used: skillRankTotal(npc.skills),
+      expected: expectedSkillRanks(npc.tier, npc.level, npc.special.INT),
+    },
+  ]
+}
+
+// The stat block with its derived numbers and every attack's TN worked out by the rules:
+// what the form's "Use the rules" button does. Everything else stays.
+export function withSuggestedStats(npc: Npc): Npc {
+  return npc.kind === 'creature'
+    ? creatureWithSuggestedStats(npc)
+    : characterWithSuggestedStats(npc)
+}
+
+export function creatureWithSuggestedStats(creature: Creature): Creature {
+  return {
+    ...creature,
+    ...suggestCreatureStats(creature),
+    attacks: creature.attacks.map((attack) => ({
+      ...attack,
+      tn: creatureAttackTarget(creature, attack),
+    })),
+  }
+}
+
+export function characterWithSuggestedStats(character: NpcCharacter): NpcCharacter {
+  return {
+    ...character,
+    ...suggestCharacterStats(character),
+    attacks: character.attacks.map((attack) => ({
+      ...attack,
+      tn: characterAttackTarget(character, attack),
+    })),
+  }
+}
+
 // Where a stat block differs from the book's guidelines. These are reminders for the
 // GM, not errors: the NPC saves either way.
 export function npcWarnings(npc: Npc): string[] {
@@ -153,10 +226,10 @@ function characterWarnings(character: NpcCharacter): string[] {
   }
 
   const expectedSpecial = expectedSpecialTotal(character.tier, character.level)
-  const specialTotal = SPECIAL_KEYS.reduce((sum, key) => sum + character.special[key], 0)
-  if (specialTotal !== expectedSpecial) {
+  const special = specialTotal(character.special)
+  if (special !== expectedSpecial) {
     warnings.push(
-      `S.P.E.C.I.A.L. adds up to ${specialTotal}; the book suggests ${expectedSpecial} for this level and type`,
+      `S.P.E.C.I.A.L. adds up to ${special}; the book suggests ${expectedSpecial} for this level and type`,
     )
   }
 
@@ -168,7 +241,7 @@ function characterWarnings(character: NpcCharacter): string[] {
   }
 
   const expectedRanks = expectedSkillRanks(character.tier, character.level, character.special.INT)
-  const ranks = Object.values(character.skills).reduce((sum, rank) => sum + (rank ?? 0), 0)
+  const ranks = skillRankTotal(character.skills)
   if (ranks !== expectedRanks) {
     warnings.push(`Skill ranks add up to ${ranks}; the book suggests ${expectedRanks}`)
   }
