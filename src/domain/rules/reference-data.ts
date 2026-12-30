@@ -183,6 +183,17 @@ export const NPC_KEYWORD_SUGGESTIONS = [
   'Insect',
 ] as const
 
+// How an NPC feelts about the party. Set per campaign, as the same NPC can be an ally
+// in one game and an enemy in another.
+export const NPC_REACTIONS = ['ally', 'enemy', 'bystander'] as const
+export type NpcReaction = (typeof NPC_REACTIONS)[number]
+
+export const NPC_REACTION_NAMES = {
+  ally: 'Ally',
+  enemy: 'Enemy',
+  bystander: 'Bystander',
+} as const satisfies Record<NpcReaction, string>
+
 // The book's guidelines for building NPCs. The app uses them to fill in suggestions
 // and warn about unusual numbers, never to refuse an NPC.
 export const NPC_RULES = {

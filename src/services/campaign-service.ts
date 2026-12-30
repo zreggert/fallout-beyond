@@ -48,8 +48,8 @@ async function loadCampaign(supabase: AppSupabaseClient, id: string): Promise<Ca
 }
 
 // Loads a campaign this user runs. Players can see the campaign, so they get an
-// error instead of a 404.
-async function loadCampaignIRun(
+// error instead of a 404. The campaign NPC service uses this too
+export async function loadCampaignIRun(
   supabase: AppSupabaseClient,
   userId: string,
   id: string,
