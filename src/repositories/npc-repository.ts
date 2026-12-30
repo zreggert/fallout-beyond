@@ -83,7 +83,7 @@ export async function updateNpc(
   return data ? toStoredNpc(data) : null
 }
 
-// Returns false is nothing was deleted. The NPC leaves every campaign it was in.
+// Returns false if nothing was deleted. The NPC leaves every campaign it was in.
 export async function deleteNpc(supabase: AppSupabaseClient, id: string): Promise<boolean> {
   const { data, error } = await supabase.from('npcs').delete().eq('id', id).select('id')
 

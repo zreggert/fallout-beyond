@@ -147,6 +147,10 @@ export type Range = (typeof RANGES)[number]
 // an intelligent NPC with a full set of S.P.E.C.I.A.L.
 export const NPC_KINDS = ['creature', 'character'] as const
 export type NpcKind = (typeof NPC_KINDS)[number]
+export const NPC_KIND_NAMES = {
+  creature: 'Creature',
+  character: 'Character',
+} as const satisfies Record<NpcKind, string>
 
 // Each kind has its own types: Mighty and Legendary are creatures only,
 // Notable and Major are characters only.
@@ -183,7 +187,7 @@ export const NPC_KEYWORD_SUGGESTIONS = [
   'Insect',
 ] as const
 
-// How an NPC feelts about the party. Set per campaign, as the same NPC can be an ally
+// How an NPC feels about the party. Set per campaign, as the same NPC can be an ally
 // in one game and an enemy in another.
 export const NPC_REACTIONS = ['ally', 'enemy', 'bystander'] as const
 export type NpcReaction = (typeof NPC_REACTIONS)[number]

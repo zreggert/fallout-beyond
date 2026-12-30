@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 const SECTIONS = [
   { href: '/characters', label: 'Characters' },
   { href: '/campaigns', label: 'Campaigns' },
+  { href: '/npcs', label: 'NPCs' },
 ] as const
 
 // The main sections. The one you're in is highlighted, including the pages under
