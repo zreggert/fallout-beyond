@@ -11,8 +11,10 @@ import {
   updateBestiaryEntry,
 } from '@/repositories/bestiary-repository'
 import { findNpcById, insertNpc } from '@/repositories/npc-repository'
+import type { BestiaryEntry } from '@/repositories/_types/bestiary-repository.types'
 import type { StoredNpc } from '@/repositories/_types/npc-repository.types'
 import { requireUser } from '@/services/auth-service'
+import type { Npc } from '@/domain/schema/npc.schema'
 import type { BestiaryListEntry, NpcDone, ShareResult } from '@/services/_types/npc-service.types'
 
 // Every entry any GM has shared.
@@ -22,6 +24,28 @@ export async function listBestiary(): Promise<BestiaryListEntry[]> {
   const entries = await listBestiaryEntries(supabase)
 
   return entries.map((entry) => ({ ...entry, mine: entry.sharedBy === user.id }))
+}
+
+// One shared entry, or the 404 page.
+export async function getBestiaryEntry(entryId: string): Promise<BestiaryListEntry> {
+  const supabase = await createClient()
+  const user = await requireUser(supabase)
+  if (!z.uuid().safeParse(entryId).success) notFound()
+
+  const entry = await findBestiaryEntryById(supabase, entryId)
+  if (!entry) notFound()
+
+  return { ...entry, mine: entry.sharedBy === user.id }
+}
+
+// The entry this GM shared from an NPC with this kind and name, if they have.
+// Sharing again updates it. Another GM's entry with the name doesn't count.
+export async function findMySharedCopy(npc: Npc): Promise<BestiaryEntry | null> {
+  const supabase = await createClient()
+  const user = await requireUser(supabase)
+
+  const entry = await findBestiaryEntryByName(supabase, npc.kind, npc.name)
+  return entry?.sharedBy === user.id ? entry : null
 }
 
 // Shares one of this GM's NPCs. If they've already shared one with that name,
@@ -34,7 +58,8 @@ export async function shareNpc(npcId: string): Promise<ShareResult> {
 
   const npc = await findNpcById(supabase, npcId)
   if (!npc) notFound()
-  const { statBlock } = npc
+  // GM notes are only for the GM who wrote them, so they stay behind.
+  const statBlock = { ...npc.statBlock, notes: '' }
 
   const added = await insertBestiaryEntry(supabase, statBlock)
   if (added.ok) return { ok: true, entry: added.entry, replaced: false }

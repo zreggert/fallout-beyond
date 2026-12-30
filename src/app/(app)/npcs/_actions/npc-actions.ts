@@ -69,6 +69,7 @@ export async function deleteNpcAction(id: string): Promise<FormState> {
 }
 
 // Shares an NPC with the other GMs, or updates the copy this GM shared before.
+// The NPC's page refreshes to show it's shared.
 export async function shareNpcAction(id: string): Promise<ShareState> {
   if (invalidId(id)) return { error: "That NPC doesn't exist" }
 
@@ -76,6 +77,8 @@ export async function shareNpcAction(id: string): Promise<ShareState> {
   if (!result.ok) return { error: result.error }
 
   revalidatePath('/npcs/bestiary')
+  revalidatePath(`/npcs/bestiary/${result.entry.id}`)
+  revalidatePath(`/npcs/${id}`)
   return { error: null, replaced: result.replaced }
 }
 

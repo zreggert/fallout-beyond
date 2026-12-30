@@ -15,12 +15,20 @@ export default async function NpcsPage() {
       <div className="mx-auto max-w-2xl space-y-8">
         <div className="flex items-center justify-between">
           <h1 className={headingVariants.page}>My NPCs</h1>
-          <Link
-            href="/npcs/new"
-            className="rounded border border-green-700 px-4 py-2 text-sm text-green-300 hover:bg-green-950"
-          >
-            New NPC
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/npcs/bestiary"
+              className="rounded border border-zinc-700 px-4 py-2 text-sm text-zinc-300 hover:border-zinc-500"
+            >
+              Bestiary
+            </Link>
+            <Link
+              href="/npcs/new"
+              className="rounded border border-green-700 px-4 py-2 text-sm text-green-300 hover:bg-green-950"
+            >
+              New NPC
+            </Link>
+          </div>
         </div>
 
         {npcs.length === 0 ? (
@@ -31,6 +39,13 @@ export default async function NpcsPage() {
             <Link href="/npcs/new" className="text-green-400 underline hover:text-green-300">
               Create your first NPC
             </Link>
+            <p className="mt-2 text-sm text-zinc-500">
+              Or copy one other GMs have shared from the{' '}
+              <Link href="/npcs/bestiary" className="text-green-400 underline hover:text-green-300">
+                bestiary
+              </Link>
+              .
+            </p>
           </div>
         ) : (
           <>

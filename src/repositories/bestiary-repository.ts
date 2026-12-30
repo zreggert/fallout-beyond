@@ -8,7 +8,9 @@ import type {
   BestiaryRow,
 } from '@/repositories/_types/bestiary-repository.types'
 
-const BESTIARY_COLUMNS = 'id, shared_by, data, created_at, updated_at'
+// The sharer's display name comes along, for the bestiary to show who shared it.
+const BESTIARY_COLUMNS =
+  'id, shared_by, data, created_at, updated_at, sharer:profiles (display_name)'
 
 // Postgres's error code for "this would break a unique constraint". For the
 // bestiary, that means an entry of that kind already has the name.
@@ -26,6 +28,7 @@ function toBestiaryEntry(row: BestiaryRow): BestiaryEntry {
   return {
     id: row.id,
     sharedBy: row.shared_by,
+    sharerName: row.sharer?.display_name ?? null,
     statBlock: statBlock.data,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

@@ -1,16 +1,19 @@
 import Link from 'next/link'
 import { headingVariants } from '@/components/ui/variant-styles'
 import { npcWarnings } from '@/domain/rules/npc-stats'
+import { findMySharedCopy } from '@/services/bestiary-service'
 import { getNpc } from '@/services/npc-service'
 import { NpcWarnings } from '../_components/npc-warnings'
 import { StatBlock } from '../_components/stat-block'
 import { DeleteNpcButton } from './_components/delete-npc-button'
+import { ShareNpcButton } from './_components/share-npc-button'
 
 // One NPC from the GM's library. Other GMs' NPCs show the 404 page.
 export default async function NpcPage(props: PageProps<'/npcs/[npcId]'>) {
   const { npcId } = await props.params
   const npc = await getNpc(npcId)
   const { statBlock } = npc
+  const sharedCopy = await findMySharedCopy(statBlock)
 
   return (
     <main className="flex-1 p-6">
@@ -32,6 +35,7 @@ export default async function NpcPage(props: PageProps<'/npcs/[npcId]'>) {
 
         <NpcWarnings warnings={npcWarnings(statBlock)} />
         <StatBlock npc={statBlock} />
+        <ShareNpcButton npcId={npc.id} sharedEntryId={sharedCopy?.id ?? null} />
         <DeleteNpcButton npcId={npc.id} name={statBlock.name} />
       </div>
     </main>

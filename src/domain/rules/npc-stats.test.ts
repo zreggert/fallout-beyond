@@ -121,7 +121,14 @@ describe('character suggestions', () => {
   it('matches a Normal character', () => {
     expect(
       suggestCharacterStats({ tier: 'normal', level: 2, special: makeCharacter().special }),
-    ).toMatchObject({ hp: 8, initiative: 11, defense: 1, meleeBonus: 0, luckPoints: null })
+    ).toMatchObject({
+      hp: 8,
+      initiative: 11,
+      defense: 1,
+      carryWeight: 110,
+      meleeBonus: 0,
+      luckPoints: null,
+    })
   })
 
   it('gives Major characters extra HP, Initiative and Luck points', () => {
