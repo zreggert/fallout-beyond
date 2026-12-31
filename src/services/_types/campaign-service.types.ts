@@ -17,16 +17,31 @@ export type MyCampaigns = {
   playing: Campaign[]
 }
 
-// One campaign as its page shows it. inviteCode is only filled in for the GM,
-// so the page can't show players the link by mistake.
-export type CampaignView = {
+// What every tab of a campaign shows above it: its name and GM, and whether the viewer
+// is the GM (who gets the NPCs and Encounters tabs).
+export type CampaignHeader = {
   id: string
   name: string
   gmName: string
   isGm: boolean
+}
+
+// The Overview tab. inviteCode is only filled in for the GM, so the page can't show
+// players the link by mistake.
+export type CampaignOverview = {
+  id: string
+  name: string
+  synopsis: string
+  isGm: boolean
   inviteCode: string | null
+}
+
+// The Roster tab.
+export type CampaignRoster = {
+  id: string
+  isGm: boolean
   roster: RosterEntry[]
-  // The viewer's own id, so the page can mark their characters (and offer Leave).
+  // The viewer's own id, so the page can mark their characters (and offer leave).
   myUserId: string
 }
 

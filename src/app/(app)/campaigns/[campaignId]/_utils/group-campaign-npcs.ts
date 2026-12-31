@@ -9,7 +9,7 @@ export type NpcGroup<T> = {
 
 // The campaign's NPCs under their categories, in the categories' order, with the
 // uncategorized ones last. Categories with no NPCs are left out. Each group keeps
-// the order the NPCs came in (essenetial first, then by name).
+// the order the NPCs came in (essential first, then by name).
 export function groupCampaignNpcs<T extends { categoryId: string | null }>(
   npcs: T[],
   categories: Pick<NpcCategory, 'id' | 'name'>[],

@@ -10,7 +10,7 @@ import type {
   RosterRow,
 } from '@/repositories/_types/campaign-repository.types'
 
-const CAMPAIGN_COLUMNS = 'id, name, gm_id, invite_code, created_at'
+const CAMPAIGN_COLUMNS = 'id, name, gm_id, invite_code, synopsis, created_at'
 
 // The error codes the campaign functions raise (see the campaigns migration).
 const INVALID_CODE = 'P0002'
@@ -23,6 +23,7 @@ function toCampaign(row: CampaignRow): Campaign {
     name: row.name,
     gmId: row.gm_id,
     inviteCode: row.invite_code,
+    synopsis: row.synopsis,
     createdAt: row.created_at,
   }
 }
@@ -76,10 +77,13 @@ export async function findCampaignById(
 }
 
 // The new campaign's GM is whoever is logged in (the column's default).
-export async function insertCampaign(supabase: AppSupabaseClient, name: string): Promise<Campaign> {
+export async function insertCampaign(
+  supabase: AppSupabaseClient,
+  fields: Pick<Campaign, 'name' | 'synopsis'>,
+): Promise<Campaign> {
   const { data, error } = await supabase
     .from('campaigns')
-    .insert({ name })
+    .insert({ name: fields.name, synopsis: fields.synopsis })
     .select(CAMPAIGN_COLUMNS)
     .single()
 
@@ -94,11 +98,11 @@ export async function insertCampaign(supabase: AppSupabaseClient, name: string):
 export async function updateCampaign(
   supabase: AppSupabaseClient,
   id: string,
-  changes: Partial<Pick<Campaign, 'name' | 'inviteCode'>>,
+  changes: Partial<Pick<Campaign, 'name' | 'inviteCode' | 'synopsis'>>,
 ): Promise<Campaign | null> {
   const { data, error } = await supabase
     .from('campaigns')
-    .update({ name: changes.name, invite_code: changes.inviteCode })
+    .update({ name: changes.name, invite_code: changes.inviteCode, synopsis: changes.synopsis })
     .eq('id', id)
     .select(CAMPAIGN_COLUMNS)
     .maybeSingle()

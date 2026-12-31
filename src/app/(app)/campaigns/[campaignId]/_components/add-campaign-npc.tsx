@@ -56,7 +56,11 @@ export function AddCampaignNpc({ campaignId, npcs }: AddCampaignNpcProps) {
           {isPending ? 'Adding...' : 'Add'}
         </button>
       </div>
-      {error && <p role="alert" className="text-sm text-red-400"></p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-400">
+          {error}
+        </p>
+      )}
     </form>
   )
 }

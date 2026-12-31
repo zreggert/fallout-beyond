@@ -21,8 +21,10 @@ import type { Campaign } from '@/repositories/_types/campaign-repository.types'
 import { requireUser } from '@/services/auth-service'
 import type {
   CampaignDone,
+  CampaignHeader,
+  CampaignOverview,
   CampaignResult,
-  CampaignView,
+  CampaignRoster,
   JoinPage,
   JoinResult,
   MyCampaigns,
@@ -71,38 +73,70 @@ export async function listMyCampaigns(): Promise<MyCampaigns> {
   }
 }
 
-export async function getCampaign(id: string): Promise<CampaignView> {
+// The campaign's layout, above every tab. Shows the 404 page to anyone who isn't its
+// GM or a player in it.
+export async function getCampaignHeader(id: string): Promise<CampaignHeader> {
   const supabase = await createClient()
   const user = await requireUser(supabase)
   const campaign = await loadCampaign(supabase, id)
-  const isGm = campaign.gmId === user.id
-
-  const [roster, gm] = await Promise.all([
-    listRoster(supabase, campaign.id),
-    findProfileById(supabase, campaign.gmId),
-  ])
+  const gm = await findProfileById(supabase, campaign.gmId)
 
   return {
     id: campaign.id,
     name: campaign.name,
     gmName: gm?.displayName ?? DEFAULT_PLAYER_NAME,
+    isGm: campaign.gmId === user.id,
+  }
+}
+
+export async function getCampaignOverview(id: string): Promise<CampaignOverview> {
+  const supabase = await createClient()
+  const user = await requireUser(supabase)
+  const campaign = await loadCampaign(supabase, id)
+  const isGm = campaign.gmId === user.id
+
+  return {
+    id: campaign.id,
+    name: campaign.name,
+    synopsis: campaign.synopsis,
     isGm,
     inviteCode: isGm ? campaign.inviteCode : null,
-    roster,
+  }
+}
+
+export async function getCampaignRoster(id: string): Promise<CampaignRoster> {
+  const supabase = await createClient()
+  const user = await requireUser(supabase)
+  const campaign = await loadCampaign(supabase, id)
+
+  return {
+    id: campaign.id,
+    isGm: campaign.gmId === user.id,
+    roster: await listRoster(supabase, campaign.id),
     myUserId: user.id,
   }
 }
 
+// For the GM-only tabs: the 404 page for players, as for a campaign they can't see.
+export async function requireCampaignIRun(id: string): Promise<void> {
+  const supabase = await createClient()
+  const user = await requireUser(supabase)
+  if (!(await loadCampaignIRun(supabase, user.id, id))) notFound()
+}
+
 // The name is checked by the action's schema; this trims it again so the service
 // is safe to call on its own.
-export async function createCampaign(name: string): Promise<CampaignResult> {
+export async function createCampaign(name: string, synopsis: string): Promise<CampaignResult> {
   const supabase = await createClient()
   await requireUser(supabase)
 
   const trimmed = name.trim()
   if (trimmed === '') return { ok: false, error: 'Give your campaign a name' }
 
-  return { ok: true, campaign: await insertCampaign(supabase, trimmed) }
+  return {
+    ok: true,
+    campaign: await insertCampaign(supabase, { name: trimmed, synopsis: synopsis.trim() }),
+  }
 }
 
 export async function renameCampaign(id: string, name: string): Promise<CampaignResult> {
@@ -118,6 +152,16 @@ export async function renameCampaign(id: string, name: string): Promise<Campaign
   return { ok: true, campaign: updated }
 }
 
+// An empty synopsis clears it.
+export async function updateSynopsis(id: string, synopsis: string): Promise<CampaignResult> {
+  const supabase = await createClient()
+  const user = await requireUser(supabase)
+  if (!(await loadCampaignIRun(supabase, user.id, id))) return NOT_GM
+
+  const updated = await updateCampaign(supabase, id, { synopsis: synopsis.trim() })
+  if (!updated) notFound()
+  return { ok: true, campaign: updated }
+}
 // A new invite link. The old one stops working straight away; players already in
 // the campaign stay in it.
 export async function replaceInviteLink(id: string): Promise<CampaignResult> {

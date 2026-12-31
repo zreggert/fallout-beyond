@@ -11,15 +11,18 @@ import {
   removeFromCampaign,
   renameCampaign,
   replaceInviteLink,
+  updateSynopsis,
 } from '@/services/campaign-service'
 import {
   campaignCharacterSchema,
   joinCampaignSchema,
   newCampaignSchema,
   renameCampaignSchema,
+  synopsisSchema,
   type CampaignCharacterInput,
   type JoinCampaignInput,
   type RenameCampaignInput,
+  type SynopsisInput,
 } from './schema/campaign-actions.schema'
 
 // What the campaign actions give back. null means no error to show. (The same shape
@@ -37,16 +40,25 @@ function invalidId(id: string): boolean {
   return !z.uuid().safeParse(id).success
 }
 
+// The name shows above every tab, so a rename refreshes them all. (With 'layout', the path
+// is the layout file's, group included.)
+function revalidateCampaignLayout() {
+  revalidatePath('/(app)/campaigns/[campaignId]', 'layout')
+}
+
 // The New campaign form: <form action={formAction}> with useActionState.
 // On success it goes straight to the new campaign's page.
 export async function createCampaignAction(
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const input = newCampaignSchema.safeParse({ name: formData.get('name') })
+  const input = newCampaignSchema.safeParse({
+    name: formData.get('name'),
+    synopsis: formData.get('synopsis') ?? '',
+  })
   if (!input.success) return { error: firstError(input.error) }
 
-  const result = await createCampaign(input.data.name)
+  const result = await createCampaign(input.data.name, input.data.synopsis)
   if (!result.ok) return { error: result.error }
 
   revalidatePath('/campaigns')
@@ -61,6 +73,18 @@ export async function renameCampaignAction(input: RenameCampaignInput): Promise<
   if (!result.ok) return { error: result.error }
 
   revalidatePath('/campaigns')
+  revalidateCampaignLayout()
+  return NO_ERROR
+}
+
+// The Overview tab's synopsis. An empty one clears it.
+export async function updateSynopsisAction(input: SynopsisInput): Promise<FormState> {
+  const parsed = synopsisSchema.safeParse(input)
+  if (!parsed.success) return { error: firstError(parsed.error) }
+
+  const result = await updateSynopsis(parsed.data.id, parsed.data.synopsis)
+  if (!result.ok) return { error: result.error }
+
   revalidatePath(`/campaigns/${parsed.data.id}`)
   return NO_ERROR
 }
@@ -109,7 +133,7 @@ export async function leaveCampaignAction(input: CampaignCharacterInput): Promis
   if (!result.ok) return { error: result.error }
 
   revalidatePath('/campaigns')
-  revalidatePath(`/campaigns/${parsed.data.campaignId}`)
+  revalidatePath(`/campaigns/${parsed.data.campaignId}/roster`)
   revalidatePath('/characters')
   redirect('/campaigns')
 }
@@ -122,6 +146,6 @@ export async function removeFromCampaignAction(input: CampaignCharacterInput): P
   const result = await removeFromCampaign(parsed.data.characterId)
   if (!result.ok) return { error: result.error }
 
-  revalidatePath(`/campaigns/${parsed.data.campaignId}`)
+  revalidatePath(`/campaigns/${parsed.data.campaignId}/roster`)
   return NO_ERROR
 }

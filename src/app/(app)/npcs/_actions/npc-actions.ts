@@ -29,10 +29,10 @@ function invalidId(id: string): boolean {
   return !z.uuid().safeParse(id).success
 }
 
-// Every campaign page shows its NPCs' names, so a changed or deleted NPC refreshes them
-// all. (With 'page', the path is the route file's, group included.)
+// Every campaign's NPCs tab shows its NPCs' stat blocks, so a changed or deleted NPC
+// refreshes them all. (With 'page', the path is the route file's, group included.)
 function revalidateCampaignPages() {
-  revalidatePath('/(app)/campaigns/[campaignId]', 'page')
+  revalidatePath('/(app)/campaigns/[campaignId]/npcs', 'page')
 }
 
 // The New NPC form. On success it goes to the new NPC's page.

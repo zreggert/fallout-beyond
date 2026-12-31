@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { isOriginId } from '@/domain/rules/character-creation'
 import { getOrigin } from '@/domain/rules/reference-data'
-import type { CampaignView } from '@/services/_types/campaign-service.types'
+import type { CampaignRoster } from '@/services/_types/campaign-service.types'
 import { RosterAction } from './roster-action'
 
 function originName(origin: string | null): string {
@@ -11,7 +11,7 @@ function originName(origin: string | null): string {
 // Everyone in the campaign: name, origin, level and player. Your own characters
 // link to their sheets and can leave; the GM can open every sheet (read-only
 // for other players' characters) and remove anyone.
-export function Roster({ campaign }: { campaign: CampaignView }) {
+export function Roster({ campaign }: { campaign: CampaignRoster }) {
   if (campaign.roster.length === 0) {
     return (
       <p className="text-sm text-zinc-400">

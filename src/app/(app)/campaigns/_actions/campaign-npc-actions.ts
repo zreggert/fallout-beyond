@@ -31,7 +31,7 @@ function firstError(error: z.ZodError): string {
   return issue ? issue.message : 'Something in the form is invalid'
 }
 
-// The GM's campaign NPC section. Each of these refreshes the campaign's page.
+// The campaign's NPCs section, for its GM. Each of these refreshes the tab.
 
 export async function addCampaignNpcAction(input: CampaignNpcSettingsInput): Promise<FormState> {
   const parsed = campaignNpcSettingsSchema.safeParse(input)
@@ -41,7 +41,7 @@ export async function addCampaignNpcAction(input: CampaignNpcSettingsInput): Pro
   const result = await addNpcToCampaign(campaignId, npcId, settings)
   if (!result.ok) return { error: result.error }
 
-  revalidatePath(`/campaigns/${campaignId}`)
+  revalidatePath(`/campaigns/${campaignId}/npcs`)
   return NO_ERROR
 }
 
@@ -53,7 +53,7 @@ export async function updateCampaignNpcAction(input: CampaignNpcSettingsInput): 
   const result = await updateCampaignNpc(campaignId, npcId, settings)
   if (!result.ok) return { error: result.error }
 
-  revalidatePath(`/campaigns/${campaignId}`)
+  revalidatePath(`/campaigns/${campaignId}/npcs`)
   return NO_ERROR
 }
 
@@ -64,7 +64,7 @@ export async function removeCampaignNpcAction(input: CampaignNpcInput): Promise<
   const result = await removeNpcFromCampaign(parsed.data.campaignId, parsed.data.npcId)
   if (!result.ok) return { error: result.error }
 
-  revalidatePath(`/campaigns/${parsed.data.campaignId}`)
+  revalidatePath(`/campaigns/${parsed.data.campaignId}/npcs`)
   return NO_ERROR
 }
 
@@ -75,7 +75,7 @@ export async function createNpcCategoryAction(input: NewNpcCategoryInput): Promi
   const result = await createNpcCategory(parsed.data.campaignId, parsed.data.name)
   if (!result.ok) return { error: result.error }
 
-  revalidatePath(`/campaigns/${parsed.data.campaignId}`)
+  revalidatePath(`/campaigns/${parsed.data.campaignId}/npcs`)
   return NO_ERROR
 }
 
@@ -87,7 +87,7 @@ export async function renameNpcCategoryAction(input: RenameNpcCategoryInput): Pr
   const result = await renameNpcCategory(campaignId, categoryId, name)
   if (!result.ok) return { error: result.error }
 
-  revalidatePath(`/campaigns/${campaignId}`)
+  revalidatePath(`/campaigns/${campaignId}/npcs`)
   return NO_ERROR
 }
 
@@ -99,6 +99,6 @@ export async function deleteNpcCategoryAction(input: NpcCategoryInput): Promise<
   const result = await deleteNpcCategory(parsed.data.campaignId, parsed.data.categoryId)
   if (!result.ok) return { error: result.error }
 
-  revalidatePath(`/campaigns/${parsed.data.campaignId}`)
+  revalidatePath(`/campaigns/${parsed.data.campaignId}/npcs`)
   return NO_ERROR
 }

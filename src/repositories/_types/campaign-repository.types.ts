@@ -7,6 +7,7 @@ export type Campaign = {
   // The secret part of the invite link. Only the GM should be shown it;
   // the service leaves it out for players.
   inviteCode: string
+  synopsis: string
   createdAt: string
 }
 

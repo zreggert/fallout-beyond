@@ -9,10 +9,16 @@ const campaignName = z
   .min(1, 'Give your campaign a name')
   .max(100, 'Keep the name to 100 characters')
 
-export const newCampaignSchema = z.object({ name: campaignName })
+// Optional: an empty synopsis is fine.
+const synopsis = z.string().trim().max(5000, 'Keep the synopsis to 5000 characters')
+
+export const newCampaignSchema = z.object({ name: campaignName, synopsis })
 
 export const renameCampaignSchema = z.object({ id: z.uuid(), name: campaignName })
 export type RenameCampaignInput = z.input<typeof renameCampaignSchema>
+
+export const synopsisSchema = z.object({ id: z.uuid(), synopsis })
+export type SynopsisInput = z.input<typeof synopsisSchema>
 
 // Invite codes are 32 hex characters (a UUID without its dashes), so anything else
 // can be turned away without asking the database.

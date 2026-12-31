@@ -77,14 +77,14 @@ isOneToOne: false
                   ]
                 },"campaigns": {
                   Row: {
-                    "created_at": string,"gm_id": string,"id": string,"invite_code": string,"name": string
+                    "created_at": string,"gm_id": string,"id": string,"invite_code": string,"name": string,"synopsis": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"gm_id"?: string,"id"?: string,"invite_code"?: string,"name": string
+                    "created_at"?: string,"gm_id"?: string,"id"?: string,"invite_code"?: string,"name": string,"synopsis"?: string
                   }
                   Update: {
-                    "created_at"?: string,"gm_id"?: string,"id"?: string,"invite_code"?: string,"name"?: string
+                    "created_at"?: string,"gm_id"?: string,"id"?: string,"invite_code"?: string,"name"?: string,"synopsis"?: string
                   }
                   Relationships: [
                     {
