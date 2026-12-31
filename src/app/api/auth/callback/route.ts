@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { RETURN_PATH_COOKIE, localPathOrHome } from '@/lib/utils/return-path'
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const code = searchParams.get('code')
 
@@ -10,7 +11,11 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error) {
-      return NextResponse.redirect(new URL('/', request.url))
+      // Back to the page they were opening before login, if any (see proxy.ts).
+      const path = localPathOrHome(request.cookies.get(RETURN_PATH_COOKIE)?.value)
+      const response = NextResponse.redirect(new URL(path, request.url))
+      response.cookies.delete(RETURN_PATH_COOKIE)
+      return response
     }
 
     return redirectToLogin(request, error.message)
@@ -22,7 +27,7 @@ export async function GET(request: Request) {
   return redirectToLogin(request, reason)
 }
 
-function redirectToLogin(request: Request, reason: string) {
+function redirectToLogin(request: NextRequest, reason: string) {
   const url = new URL('/login', request.url)
   url.searchParams.set('error', reason)
   return NextResponse.redirect(url)

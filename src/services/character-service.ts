@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { z } from 'zod'
 import type { AppSupabaseClient } from '@/lib/supabase/server'
 import { createClient } from '@/lib/supabase/server'
+import { findCampaignById } from '@/repositories/campaign-repository'
 import {
   applyCharacterEdit,
   deleteCharacter,
@@ -11,8 +12,9 @@ import {
   listCharactersByOwner,
   updateCharacter,
 } from '@/repositories/character-repository'
+import { findProfileById } from '@/repositories/profile-repository'
 import type { Character, CharacterSummary } from '@/repositories/_types/character-repository.types'
-import type { CharacterResult } from '@/services/_types/character-service.types'
+import type { CharacterResult, SheetView } from '@/services/_types/character-service.types'
 import { requireUser } from '@/services/auth-service'
 import {
   CREATION_STEPS,
@@ -40,6 +42,8 @@ const REVIEW_STEP = CREATION_STEPS.length - 1
 // One try, plus one retry if someone else saved in between.
 const SAVE_ATTEMPTS = 2
 
+const DEFAULT_PLAYER_NAME = 'Wastelander'
+
 // Loads a character the current user owns, or shows the 404 page.
 // A malformed id would make Postgres throw, so it's checked first.
 async function loadOwnCharacter(
@@ -65,6 +69,36 @@ export async function getMyCharacter(id: string): Promise<Character> {
   const supabase = await createClient()
   const user = await requireUser(supabase)
   return loadOwnCharacter(supabase, user.id, id)
+}
+
+// The sheet page: for its owner, or read-only for the GM of the campaign it's in.
+// Anyone else gets the 404 page, the same as a sheet that doesn't exist, so it doesn't
+// give away that the character is there.
+export async function getCharacterSheet(id: string): Promise<SheetView> {
+  const supabase = await createClient()
+  const user = await requireUser(supabase)
+  if (!z.uuid().safeParse(id).success) notFound()
+
+  const character = await findCharacterById(supabase, id)
+  if (!character) notFound()
+  if (character.ownerId === user.id) return { character, viewer: { role: 'owner' } }
+
+  // The database only shows a GM the characters in their campaigns, but this checks
+  // again so the page can't call someone the GM by mistake.
+  const campaign = character.campaignId
+    ? await findCampaignById(supabase, character.campaignId)
+    : null
+  if (!campaign || campaign.gmId !== user.id) notFound()
+
+  const player = await findProfileById(supabase, character.ownerId)
+  return {
+    character,
+    viewer: {
+      role: 'gm',
+      playerName: player?.displayName ?? DEFAULT_PLAYER_NAME,
+      campaign: { id: campaign.id, name: campaign.name },
+    },
+  }
 }
 
 // The sheet with S.P.E.C.I.A.L. and skills back at the starting values for

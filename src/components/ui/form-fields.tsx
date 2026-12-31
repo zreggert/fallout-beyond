@@ -52,6 +52,35 @@ export function TextField({
   )
 }
 
+type TextAreaFieldProps = {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  maxLength?: number
+  rows?: number
+}
+
+// Several lines of text, like a description or notes.
+export function TextAreaField({ label, value, onChange, maxLength, rows = 3 }: TextAreaFieldProps) {
+  const id = useId()
+
+  return (
+    <div>
+      <label htmlFor={id} className={fieldVariants.label}>
+        {label}
+      </label>
+      <textarea
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        maxLength={maxLength}
+        rows={rows}
+        className={fieldVariants.input}
+      />
+    </div>
+  )
+}
+
 type NumberFieldProps = {
   label: string
   // Text, so the box can be empty while typing. The caller turns it into a

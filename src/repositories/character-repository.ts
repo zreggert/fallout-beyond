@@ -13,8 +13,8 @@ import type {
 } from '@/repositories/_types/character-repository.types'
 
 const CHARACTER_COLUMNS =
-  'id, owner_id, name, origin, level, xp, creation_step, creation_complete, sheet, created_at, updated_at, revision'
-const SUMMARY_COLUMNS = 'id, name, origin, level, creation_complete, updated_at'
+  'id, owner_id, name, origin, level, xp, creation_step, creation_complete, sheet, campaign_id, created_at, updated_at, revision'
+const SUMMARY_COLUMNS = 'id, name, origin, level, campaign_id, creation_complete, updated_at'
 
 // The sheet column is plain JSON to the database. Checking it with the schema
 // here means the rest of the app can trust it's a valid CharacterSheet.
@@ -34,6 +34,7 @@ function toCharacter(row: CharacterRow): Character {
     creationStep: row.creation_step,
     creationComplete: row.creation_complete,
     sheet: sheet.data,
+    campaignId: row.campaign_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     revision: row.revision,
@@ -46,6 +47,7 @@ function toCharacterSummary(row: SummaryRow): CharacterSummary {
     name: row.name,
     origin: row.origin,
     level: row.level,
+    campaignId: row.campaign_id,
     creationComplete: row.creation_complete,
     updatedAt: row.updated_at,
   }
