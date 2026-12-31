@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { StoredNpc } from '@/repositories/_types/npc-repository.types'
-import { npcTypeLine } from '../_utils/npc-labels'
+import { npcTypeLine } from '@/components/npc/npc-labels'
 
 export function NpcList({ npcs }: { npcs: StoredNpc[] }) {
   return (

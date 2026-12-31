@@ -1,7 +1,7 @@
 import Link from 'next/link'
+import { StatBlock } from '@/components/npc/stat-block'
 import { headingVariants } from '@/components/ui/variant-styles'
 import { getBestiaryEntry } from '@/services/bestiary-service'
-import { StatBlock } from '../../_components/stat-block'
 import { sharedByText } from '../_utils/bestiary-search'
 import { CopyEntryButton } from './_components/copy-entry-button'
 import { RemoveEntryButton } from './_components/remove-entry-button'

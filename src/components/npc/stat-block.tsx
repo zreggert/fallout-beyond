@@ -10,10 +10,11 @@ import type {
   Npc,
   NpcCharacter,
 } from '@/domain/schema/npc.schema'
-import { attackLine, npcTypeLine, resistanceText } from '../_utils/npc-labels'
+import { attackLine, npcTypeLine, resistanceText } from './npc-labels'
 
 // An NPC's stat block, read-only, laid out like the book's entries. The page
-// shows the name above it. Used for the GM's own NPCs and bestiary entries.
+// shows the name above it. Used for the GM's own NPCs, bestiary entries, and campaign
+// NPCs.
 export function StatBlock({ npc }: { npc: Npc }) {
   return (
     <div className="space-y-4">

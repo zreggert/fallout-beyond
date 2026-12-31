@@ -1,10 +1,10 @@
 import Link from 'next/link'
+import { StatBlock } from '@/components/npc/stat-block'
 import { headingVariants } from '@/components/ui/variant-styles'
 import { npcWarnings } from '@/domain/rules/npc-stats'
 import { findMySharedCopy } from '@/services/bestiary-service'
 import { getNpc } from '@/services/npc-service'
 import { NpcWarnings } from '../_components/npc-warnings'
-import { StatBlock } from '../_components/stat-block'
 import { DeleteNpcButton } from './_components/delete-npc-button'
 import { ShareNpcButton } from './_components/share-npc-button'
 

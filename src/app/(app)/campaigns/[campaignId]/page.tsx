@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { headingVariants } from '@/components/ui/variant-styles'
 import { getCampaign } from '@/services/campaign-service'
+import { CampaignNpcs } from './_components/campaign-npcs'
 import { DeleteCampaignButton } from './_components/delete-campaign-button'
 import { InviteLink } from './_components/invite-link'
 import { RenameCampaign } from './_components/rename-campaign'
@@ -38,6 +39,14 @@ export default async function CampaignPage(props: PageProps<'/campaigns/[campaig
           <h2 className={headingVariants.section}>Party</h2>
           <Roster campaign={campaign} />
         </section>
+
+        {campaign.isGm && (
+          <section>
+            <h2 className={headingVariants.section}>NPCs</h2>
+            <p className="mb-3 text-sm text-zinc-400">Only you see these.</p>
+            <CampaignNpcs campaignId={campaign.id} />
+          </section>
+        )}
 
         {campaign.isGm && (
           <section>

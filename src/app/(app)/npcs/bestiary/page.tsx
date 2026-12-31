@@ -1,7 +1,7 @@
 import Link from 'next/link'
+import { npcTypeLine } from '@/components/npc/npc-labels'
 import { headingVariants } from '@/components/ui/variant-styles'
 import { listBestiary } from '@/services/bestiary-service'
-import { npcTypeLine } from '../_utils/npc-labels'
 import { BestiaryBrowser } from './_components/bestiary-browser'
 import type { BestiarySummary } from './_utils/bestiary-search'
 
