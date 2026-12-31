@@ -6,8 +6,8 @@ import { createCampaignAction, type FormState } from '../_actions/campaign-actio
 
 const initialState: FormState = { error: null }
 
-// Name a campaign and you're its GM. The synopsis is optional, and can be written
-// or changed later on the campaign's Overview. On success the action goes to its page.
+// The New campaign page's form. The synopsis is optional, and can be written or
+// changed later on the campaign's Overview. On success the action goes to its page.
 export function NewCampaignForm() {
   const [state, formAction, isPending] = useActionState(createCampaignAction, initialState)
 
@@ -15,7 +15,7 @@ export function NewCampaignForm() {
     <form action={formAction} className="space-y-3">
       <div>
         <label htmlFor="campaign-name" className={fieldVariants.label}>
-          New campaign
+          Name
         </label>
         <input
           id="campaign-name"
@@ -35,13 +35,13 @@ export function NewCampaignForm() {
           id="campaign-synopsis"
           name="synopsis"
           maxLength={5000}
-          rows={3}
+          rows={8}
           placeholder="What's the campaign about? Your players will see this."
           className={fieldVariants.input}
         />
       </div>
       <button type="submit" disabled={isPending} className={buttonVariants.primary}>
-        {isPending ? 'Creating...' : 'Create'}
+        {isPending ? 'Creating...' : 'Create Campaign'}
       </button>
       {state.error && (
         <p role="alert" className="text-sm text-red-400">
