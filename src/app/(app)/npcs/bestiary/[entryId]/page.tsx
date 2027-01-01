@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { StatBlock } from '@/components/npc/stat-block'
 import { headingVariants } from '@/components/ui/variant-styles'
 import { getBestiaryEntry } from '@/services/bestiary-service'
-import { sharedByText } from '../_utils/bestiary-search'
+import { creditText } from '../_utils/bestiary-search'
 import { CopyEntryButton } from './_components/copy-entry-button'
 import { RemoveEntryButton } from './_components/remove-entry-button'
 
@@ -23,7 +23,9 @@ export default async function BestiaryEntryPage(props: PageProps<'/npcs/bestiary
             <h1 className={headingVariants.page}>{statBlock.name}</h1>
             <CopyEntryButton entryId={entry.id} />
           </div>
-          <p className="mt-1 text-sm text-zinc-500">{sharedByText(entry.sharerName, entry.mine)}</p>
+          <p className="mt-1 text-sm text-zinc-500">
+            {creditText(entry.sharerName, entry.mine, entry.copyCount)}
+          </p>
         </div>
 
         <StatBlock npc={statBlock} />

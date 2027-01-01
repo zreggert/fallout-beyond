@@ -6,6 +6,7 @@ import {
   deleteBestiaryEntry,
   findBestiaryEntryById,
   findBestiaryEntryByName,
+  insertBestiaryCopy,
   insertBestiaryEntry,
   listBestiaryEntries,
   updateBestiaryEntry,
@@ -77,15 +78,18 @@ export async function shareNpc(npcId: string): Promise<ShareResult> {
 }
 
 // Copies a shared entry into this GM's library, as a new NPC that's theirs to change.
+// It counts towards the entry's copies, unless the GM shared it themselves.
 export async function copyToLibrary(entryId: string): Promise<StoredNpc> {
   const supabase = await createClient()
-  await requireUser(supabase)
+  const user = await requireUser(supabase)
   if (!z.uuid().safeParse(entryId).success) notFound()
 
   const entry = await findBestiaryEntryById(supabase, entryId)
   if (!entry) notFound()
 
-  return insertNpc(supabase, entry.statBlock)
+  const npc = await insertNpc(supabase, entry.statBlock)
+  if (entry.sharedBy !== user.id) await insertBestiaryCopy(supabase, entry.id)
+  return npc
 }
 
 // Only the GM who shared an entry can remove it. Copies in libraries stay.

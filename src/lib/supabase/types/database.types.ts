@@ -23,7 +23,33 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "bestiary_entries": {
+            "bestiary_copies": {
+                  Row: {
+                    "copied_by": string,"created_at": string,"entry_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "copied_by"?: string,"created_at"?: string,"entry_id": string
+                  }
+                  Update: {
+                    "copied_by"?: string,"created_at"?: string,"entry_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bestiary_copies_copied_by_fkey"
+      columns: ["copied_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bestiary_copies_entry_id_fkey"
+      columns: ["entry_id"]
+isOneToOne: false
+      referencedRelation: "bestiary_entries"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bestiary_entries": {
                   Row: {
                     "created_at": string,"data": NonNullable<Json>,"id": string,"kind": string | null,"level": number | null,"name": string | null,"name_key": string | null,"shared_by": string | null,"tier": string | null,"updated_at": string
                   }

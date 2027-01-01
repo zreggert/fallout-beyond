@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { SelectField, TextField } from '@/components/ui/form-fields'
 import { NPC_KIND_NAMES, NPC_KINDS, type NpcKind } from '@/domain/rules/reference-data'
-import { matchesSearch, sharedByText, type BestiarySummary } from '../_utils/bestiary-search'
+import { creditText, matchesSearch, type BestiarySummary } from '../_utils/bestiary-search'
 
 // The bestiary's entries, with a search box and a kind filter that narrow the
 // list as the GM types.
@@ -48,7 +48,7 @@ export function BestiaryBrowser({ entries }: { entries: BestiarySummary[] }) {
                   <p className="mt-1 text-xs text-zinc-500">{entry.keywords.join(', ')}</p>
                 )}
                 <p className="mt-1 text-xs text-zinc-500">
-                  {sharedByText(entry.sharerName, entry.mine)}
+                  {creditText(entry.sharerName, entry.mine, entry.copyCount)}
                 </p>
               </Link>
             </li>

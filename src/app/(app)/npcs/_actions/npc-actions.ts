@@ -82,13 +82,16 @@ export async function shareNpcAction(id: string): Promise<ShareState> {
   return { error: null, replaced: result.replaced }
 }
 
-// Copies a bestiary entry into this GM's library, and opens the copy.
+// Copies a bestiary entry into this GM's library, and opens the copy. The bestiary
+// pages show how many GMs have copied it, so they're refreshed too.
 export async function copyToLibraryAction(entryId: string): Promise<FormState> {
   if (invalidId(entryId)) return { error: "That entry doesn't exist" }
 
   const npc = await copyToLibrary(entryId)
 
   revalidatePath('/npcs')
+  revalidatePath('/npcs/bestiary')
+  revalidatePath(`/npcs/bestiary/${entryId}`)
   redirect(`/npcs/${npc.id}`)
 }
 
