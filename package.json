@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "db:types": "supabase gen types typescript > src/lib/supabase/types/database.types.ts",
+    "perks:sql": "tsx scripts/load-perks.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest",
@@ -27,6 +28,7 @@
     "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "csv-parse": "^7.0.3",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "eslint-config-prettier": "10.2.0",
@@ -34,6 +36,7 @@
     "prettier-plugin-tailwindcss": "0.8.1",
     "supabase": "^3.7.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.18",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }

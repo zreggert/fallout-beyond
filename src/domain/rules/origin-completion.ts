@@ -1,7 +1,9 @@
 import { originOrCustom, tagsAllowed } from './character-creation'
+import { CREATION_LEVEL, perkProblem } from './perks'
 import { ADVANCEMENT_RULES, CREATION_RULES, SPECIAL_KEYS, type OriginId } from './reference-data'
 import type { ChangeResult, CharacterState } from './sheet-changes'
 import { characterTraits, traitEffects, validateTraitChoices } from './traits'
+import type { PerkTemplate } from '@/domain/schema/catalog.schema'
 import type { SheetChange } from '@/domain/schema/sheet-changes.schema'
 import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 
@@ -49,13 +51,31 @@ export function needsTraitChoices(originId: OriginId, sheet: CharacterSheet): bo
   return validateTraitChoices(originId, sheet) !== null
 }
 
+// The attributes once newly chosen traits' bonuses (Gifted) are added. `before`
+// is the saved sheet and `after` the same sheet with the new choices.
+export function specialWithNewBonuses(
+  originId: OriginId,
+  before: CharacterSheet,
+  after: CharacterSheet,
+): CharacterSheet['special'] {
+  const oldBonus = traitEffects(originId, before).specialBonus
+  const newBonus = traitEffects(originId, after).specialBonus
+  const special = { ...after.special }
+  for (const key of SPECIAL_KEYS) special[key] += newBonus[key] - oldBonus[key]
+  return special
+}
+
 function fail(error: string): ChangeResult {
   return { ok: false, error }
 }
 
 // Applies the player's answers. Pure, like applyChange: it returns the new
 // state and the event, or what's still wrong.
-export function completeOrigin(state: CharacterState, change: OriginCompletion): ChangeResult {
+export function completeOrigin(
+  state: CharacterState,
+  change: OriginCompletion,
+  perkList: PerkTemplate[],
+): ChangeResult {
   const origin = originOrCustom(state.origin)
   const before = state.sheet
   if (!originCompletionNeeded(origin, before)) return fail('Your origin is already complete')
@@ -71,12 +91,10 @@ export function completeOrigin(state: CharacterState, change: OriginCompletion):
   if (traitProblem) return fail(traitProblem)
 
   const effects = traitEffects(origin, sheet)
-  const beforeEffects = traitEffects(origin, before)
 
   // New trait bonuses (Gifted) raise attributes now, up to their maximum.
-  const special = { ...sheet.special }
+  const special = specialWithNewBonuses(origin, before, sheet)
   for (const key of SPECIAL_KEYS) {
-    special[key] += effects.specialBonus[key] - beforeEffects.specialBonus[key]
     const max = effects.specialMax[key] ?? CREATION_RULES.specialMax
     if (special[key] > max) return fail(`${key} is already at its maximum of ${max}`)
   }
@@ -114,10 +132,14 @@ export function completeOrigin(state: CharacterState, change: OriginCompletion):
 
   // A Survivor who takes one trait gets an extra perk, taken at level 1.
   if (choosing && effects.extraPerks > 0) {
-    if (!change.extraPerk) return fail('Add your extra perk')
+    if (!change.extraPerk) return fail('Choose your extra perk')
+    const otherPerks = sheet.perks.map((perk) => perk.name)
+    const taker = { origin, level: CREATION_LEVEL, sheet, otherPerks }
+    const problem = perkProblem(perkList, change.extraPerk.name, taker)
+    if (problem) return fail(problem)
     sheet = {
       ...sheet,
-      perks: [...sheet.perks, { ...change.extraPerk, rank: 1, levelTaken: 1 }],
+      perks: [...sheet.perks, { ...change.extraPerk, rank: 1, levelTaken: CREATION_LEVEL }],
     }
   }
 

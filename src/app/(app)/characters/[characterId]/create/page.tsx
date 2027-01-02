@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { headingVariants } from '@/components/ui/variant-styles'
+import { getCatalog } from '@/services/catalog-service'
 import { getMyCharacter } from '@/services/character-service'
 import { CreationWizard } from '../../_components/creation-wizard'
 
@@ -8,7 +9,7 @@ export default async function CreateCharacterPage(
   props: PageProps<'/characters/[characterId]/create'>,
 ) {
   const { characterId } = await props.params
-  const character = await getMyCharacter(characterId)
+  const [character, catalog] = await Promise.all([getMyCharacter(characterId), getCatalog()])
 
   // Finished characters don't go back through the wizard.
   if (character.creationComplete) redirect(`/characters/${characterId}`)
@@ -20,7 +21,7 @@ export default async function CreateCharacterPage(
           ← My characters
         </Link>
         <h1 className={`${headingVariants.page} mt-2 mb-6`}>Create your character</h1>
-        <CreationWizard character={character} />
+        <CreationWizard character={character} perkList={catalog.perks} />
       </div>
     </main>
   )

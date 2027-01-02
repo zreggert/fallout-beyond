@@ -2,6 +2,7 @@ import { originOrCustom } from './character-creation'
 import { maxHP, maxLuckPoints } from './derived-stats'
 import { traitEffects, type Immunity } from './traits'
 import { completeOrigin } from './origin-completion'
+import type { PerkTemplate } from '@/domain/schema/catalog.schema'
 import type { AdjustableField, SheetChange } from '@/domain/schema/sheet-changes.schema'
 import { characterSheetSchema } from '@/domain/schema/sheet.schema'
 import type { Ammo, Armor, CharacterSheet, Item, Weapon } from '@/domain/schema/sheet.schema'
@@ -79,7 +80,12 @@ function writeField(state: CharacterState, field: AdjustableField, value: number
 
 // Applies one change. Pure: it returns a new state and the event to record
 // and never modifies what it was given.
-export function applyChange(state: CharacterState, change: SheetChange): ChangeResult {
+export function applyChange(
+  state: CharacterState,
+  change: SheetChange,
+  // Only completeOrigin needs it; without it, no perk is allowed.
+  perkList: PerkTemplate[] = [],
+): ChangeResult {
   switch (change.type) {
     case 'adjust': {
       const { field, amount } = change
@@ -218,7 +224,7 @@ export function applyChange(state: CharacterState, change: SheetChange): ChangeR
     }
 
     case 'completeOrigin':
-      return completeOrigin(state, change)
+      return completeOrigin(state, change, perkList)
 
     case 'setEquipped': {
       const piece = state.sheet.armor.find((p) => p.id === change.id)

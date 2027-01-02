@@ -16,6 +16,7 @@ import { findProfileById } from '@/repositories/profile-repository'
 import type { Character, CharacterSummary } from '@/repositories/_types/character-repository.types'
 import type { CharacterResult, SheetView } from '@/services/_types/character-service.types'
 import { requireUser } from '@/services/auth-service'
+import { getCatalog } from '@/services/catalog-service'
 import {
   CREATION_STEPS,
   CreationDraft,
@@ -37,6 +38,7 @@ import { traitEffects } from '@/domain/rules/traits'
 import type { SheetChange } from '@/domain/schema/sheet-changes.schema'
 import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 
+const PERK_STEP = CREATION_STEPS.indexOf('Perk')
 const REVIEW_STEP = CREATION_STEPS.length - 1
 
 // One try, plus one retry if someone else saved in between.
@@ -161,7 +163,8 @@ export async function saveCreationStep(
     nextStep = 1
   }
 
-  const error = validateStep(step, next)
+  const perkList = step === PERK_STEP ? (await getCatalog()).perks : []
+  const error = validateStep(step, next, perkList)
   if (error) return { ok: false, error }
 
   const updated = await updateCharacter(supabase, id, {
@@ -184,7 +187,7 @@ export async function finishCreation(id: string): Promise<CharacterResult> {
 
   if (character.creationComplete) return { ok: false, error: 'This character is already finished' }
 
-  const problem = validateCreation(character)
+  const problem = validateCreation(character, (await getCatalog()).perks)
   if (problem) {
     return { ok: false, error: `${CREATION_STEPS[problem.step]}: ${problem.message}` }
   }
@@ -237,6 +240,8 @@ export async function respecCharacter(id: string): Promise<CharacterResult> {
 export async function changeMyCharacter(id: string, change: SheetChange): Promise<CharacterResult> {
   const supabase = await createClient()
   const user = await requireUser(supabase)
+  // Only finishing an origin can add a perk, so other edits skip loading the list.
+  const perkList = change.type === 'completeOrigin' ? (await getCatalog()).perks : []
 
   for (let attempt = 1; attempt <= SAVE_ATTEMPTS; attempt++) {
     const character = await loadOwnCharacter(supabase, user.id, id)
@@ -252,6 +257,7 @@ export async function changeMyCharacter(id: string, change: SheetChange): Promis
         sheet: character.sheet,
       },
       change,
+      perkList,
     )
     if (!result.ok) return result
 

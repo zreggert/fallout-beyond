@@ -117,6 +117,7 @@ export default async function CharacterSheetPage(props: PageProps<'/characters/[
             level={character.level}
             xp={character.xp}
             sheet={sheet}
+            perkList={catalog.perks}
             needed={originNeeds}
           />
         )}

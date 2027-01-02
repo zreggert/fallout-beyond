@@ -3,23 +3,21 @@
 import { useState, type SubmitEvent } from 'react'
 import { Dialog } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
-import { TextField } from '@/components/ui/form-fields'
 import { buttonVariants } from '@/components/ui/variant-styles'
 import { originOrCustom } from '@/domain/rules/character-creation'
 import {
   completeOrigin,
   needsTraitChoices,
+  specialWithNewBonuses,
   tagsToChoose,
   type OriginCompletion,
 } from '@/domain/rules/origin-completion'
-import {
-  CREATION_RULES,
-  SKILL_NAMES,
-  TEXT_LIMITS,
-  type SkillName,
-} from '@/domain/rules/reference-data'
+import { CREATION_LEVEL } from '@/domain/rules/perks'
+import { CREATION_RULES, SKILL_NAMES, type SkillName } from '@/domain/rules/reference-data'
 import { traitEffects } from '@/domain/rules/traits'
+import type { PerkTemplate } from '@/domain/schema/catalog.schema'
 import type { CharacterSheet } from '@/domain/schema/sheet.schema'
+import { PerkFields } from '../../_components/perk-fields'
 import { TraitPicker } from '../../_components/trait-picker'
 import { useSheetChange } from '../_hooks/use-sheet-change'
 
@@ -29,6 +27,8 @@ type FinishOriginProps = {
   level: number
   xp: number
   sheet: CharacterSheet
+  // The perks to choose from, for a Survivor's extra perk.
+  perkList: PerkTemplate[]
   // What's missing, from originCompletionNeeded.
   needed: string
 }
@@ -66,6 +66,7 @@ function FinishOriginDialog({
   level,
   xp,
   sheet,
+  perkList,
   onClose,
 }: FinishOriginDialogProps) {
   const originId = originOrCustom(origin)
@@ -76,8 +77,7 @@ function FinishOriginDialog({
   })
   const [newTags, setNewTags] = useState<SkillName[]>([])
   const [perkId] = useState(() => crypto.randomUUID())
-  const [perkName, setPerkName] = useState('')
-  const [perkNotes, setPerkNotes] = useState('')
+  const [perk, setPerk] = useState({ name: '', notes: '' })
   const { save, isPending, error } = useSheetChange(characterId)
 
   // The sheet as it would be with these traits, for the pickers below.
@@ -91,11 +91,11 @@ function FinishOriginDialog({
     ...choices,
     newTags,
     extraPerk:
-      wantsPerk && perkName.trim() !== ''
-        ? { id: perkId, name: perkName.trim(), notes: perkNotes.trim() }
+      wantsPerk && perk.name.trim() !== ''
+        ? { id: perkId, name: perk.name.trim(), notes: perk.notes.trim() }
         : null,
   }
-  const preview = completeOrigin({ origin, level, xp, sheet }, change)
+  const preview = completeOrigin({ origin, level, xp, sheet }, change, perkList)
 
   function toggleTag(skill: SkillName) {
     setNewTags((tags) =>
@@ -168,14 +168,18 @@ function FinishOriginDialog({
         )}
 
         {wantsPerk && (
-          <fieldset className="space-y-3">
+          <fieldset>
             <legend className="mb-2 text-sm font-semibold text-green-300">Extra perk</legend>
-            <TextField label="Perk name" value={perkName} onChange={setPerkName} maxLength={100} />
-            <TextField
-              label="What it does"
-              value={perkNotes}
-              onChange={setPerkNotes}
-              maxLength={TEXT_LIMITS.perkNotes}
+            <PerkFields
+              value={perk}
+              onChange={setPerk}
+              perkList={perkList}
+              taker={{
+                origin: originId,
+                level: CREATION_LEVEL,
+                sheet: { ...draft, special: specialWithNewBonuses(originId, sheet, draft) },
+                otherPerks: sheet.perks.map((other) => other.name),
+              }}
             />
           </fieldset>
         )}

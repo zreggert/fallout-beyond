@@ -9,14 +9,14 @@ import type { SheetChange } from '@/domain/schema/sheet-changes.schema'
 // Adding something to a sheet: the change that can also share it.
 export type AddEntryChange = Extract<SheetChange, { type: 'addEntry' }>
 
-// Any one template, whatever its kind.
-type CatalogTemplate = Catalog[CatalogKind][number]
+// The kinds players can share from their sheet: every kind but perks.
+type ShareableKind = AddEntryChange['list']
 
 // A template ready to share: its kind, the name the list goes by, and the data.
 export type SharedEntry = {
-  kind: CatalogKind
+  kind: ShareableKind
   name: string
-  data: CatalogTemplate
+  data: Catalog[ShareableKind][number]
 }
 
 // A row from the shared list, before it's checked.
@@ -40,6 +40,7 @@ export function buildCatalog(rows: UncheckedRow[]): Catalog {
     armor: templatesOf('armor', CATALOG_TEMPLATE_SCHEMAS.armor, rows),
     items: templatesOf('items', CATALOG_TEMPLATE_SCHEMAS.items, rows),
     ammo: templatesOf('ammo', CATALOG_TEMPLATE_SCHEMAS.ammo, rows),
+    perks: templatesOf('perks', CATALOG_TEMPLATE_SCHEMAS.perks, rows),
   }
 }
 

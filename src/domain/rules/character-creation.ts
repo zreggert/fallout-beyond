@@ -1,3 +1,4 @@
+import { CREATION_LEVEL, perkProblem } from './perks'
 import {
   CREATION_RULES,
   ORIGINS,
@@ -9,6 +10,7 @@ import {
   type SpecialKey,
 } from './reference-data'
 import { traitEffects, validateTraitChoices } from './traits'
+import type { PerkTemplate } from '../schema/catalog.schema'
 import { type CharacterSheet, characterSheetSchema } from '@/domain/schema/sheet.schema'
 
 type Special = CharacterSheet['special']
@@ -205,7 +207,12 @@ export function validateNameAndOrigin(draft: CreationDraft): string | null {
 }
 
 // Is this step complete? Returns null if so, or a message saying what's misisng.
-export function validateStep(step: number, draft: CreationDraft): string | null {
+// The Perk step needs the perk list; without it, no perk is allowed.
+export function validateStep(
+  step: number,
+  draft: CreationDraft,
+  perkList: PerkTemplate[] = [],
+): string | null {
   const { origin, sheet } = draft
 
   switch (step) {
@@ -261,7 +268,13 @@ export function validateStep(step: number, draft: CreationDraft): string | null 
       const required = perksRequired(origin, sheet)
       if (sheet.perks.length !== required)
         return `Choose ${required} perk${required === 1 ? '' : 's'}`
-      if (sheet.perks.some((perk) => perk.name.trim() === '')) return 'Give your perk a name'
+      if (sheet.perks.some((perk) => perk.name.trim() === '')) return 'Choose a perk from the list'
+      for (const perk of sheet.perks) {
+        const otherPerks = sheet.perks.filter((other) => other !== perk).map((other) => other.name)
+        const taker = { origin, level: CREATION_LEVEL, sheet, otherPerks }
+        const problem = perkProblem(perkList, perk.name, taker)
+        if (problem) return problem
+      }
       return null
     }
     case 4:
@@ -275,9 +288,12 @@ export function validateStep(step: number, draft: CreationDraft): string | null 
 
 // Checks every step in order. Used before finidhing creation, so a draft
 // can't skip a step. Returns the first problem found, or null.
-export function validateCreation(draft: CreationDraft): { step: number; message: string } | null {
+export function validateCreation(
+  draft: CreationDraft,
+  perkList: PerkTemplate[] = [],
+): { step: number; message: string } | null {
   for (let step = 0; step < CREATION_STEPS.length; step++) {
-    const message = validateStep(step, draft)
+    const message = validateStep(step, draft, perkList)
     if (message) return { step, message }
   }
   return null
