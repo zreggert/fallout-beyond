@@ -10,6 +10,7 @@ import {
   validateStep,
   type CreationDraft,
 } from '@/domain/rules/character-creation'
+import type { PerkTemplate } from '@/domain/schema/catalog.schema'
 import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 import { buttonVariants } from '@/components/ui/variant-styles'
 import type { Character } from '@/repositories/_types/character-repository.types'
@@ -20,7 +21,13 @@ import { ReviewStep } from './review-step'
 import { SpecialStep } from './special-step'
 import { SkillsStep } from './skills-step'
 
-export function CreationWizard({ character }: { character: Character }) {
+type CreationWizardProps = {
+  character: Character
+  // The perks to choose from, and what each requires.
+  perkList: PerkTemplate[]
+}
+
+export function CreationWizard({ character, perkList }: CreationWizardProps) {
   const [draft, setDraft] = useState<CreationDraft>({
     name: character.name,
     origin: character.origin,
@@ -33,9 +40,9 @@ export function CreationWizard({ character }: { character: Character }) {
   const [isPending, startTransition] = useTransition()
 
   // Checked on every render, so the Next button reacts as the player types.
-  const problem = validateStep(step, draft)
+  const problem = validateStep(step, draft, perkList)
   const isLastStep = step === CREATION_STEPS.length - 1
-  const creationProblem = isLastStep ? validateCreation(draft) : null
+  const creationProblem = isLastStep ? validateCreation(draft, perkList) : null
 
   function updateDraft(changes: Partial<CreationDraft>) {
     setDraft((current) => ({ ...current, ...changes }))
@@ -75,8 +82,10 @@ export function CreationWizard({ character }: { character: Character }) {
     if (step === 3 && isOriginId(draft.origin)) {
       return (
         <PerkStep
-          perks={draft.sheet.perks}
+          origin={draft.origin}
+          sheet={draft.sheet}
           required={perksRequired(draft.origin, draft.sheet)}
+          perkList={perkList}
           onChange={(perks) => updateSheet({ perks })}
         />
       )
@@ -85,7 +94,7 @@ export function CreationWizard({ character }: { character: Character }) {
       return <GearStep />
     }
     if (step === 5) {
-      return <ReviewStep draft={draft} onGoTo={goTo} />
+      return <ReviewStep draft={draft} perkList={perkList} onGoTo={goTo} />
     }
     return <p className="text-zinc-400">The {CREATION_STEPS[step]} step is coming soon.</p>
   }

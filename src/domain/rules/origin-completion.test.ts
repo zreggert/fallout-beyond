@@ -7,6 +7,7 @@ import {
   type OriginCompletion,
 } from './origin-completion'
 import type { CharacterState } from './sheet-changes'
+import type { PerkTemplate } from '@/domain/schema/catalog.schema'
 import { sheetChangeSchema } from '@/domain/schema/sheet-changes.schema'
 import type { CharacterSheet } from '@/domain/schema/sheet.schema'
 
@@ -26,6 +27,19 @@ function finished(origin: string, changes: Partial<CharacterSheet> = {}): Charac
   }
 }
 
+const toughness: PerkTemplate = {
+  name: 'Toughness',
+  maxRank: 1,
+  requirements: {
+    special: { AGI: 6 },
+    level: 1,
+    levelIncrease: 0,
+    notRobot: false,
+    cannotHave: [],
+    other: '',
+  },
+}
+
 type Answers = Omit<OriginCompletion, 'type'>
 const nothingChosen: Answers = {
   traitChoices: [],
@@ -35,7 +49,9 @@ const nothingChosen: Answers = {
 }
 
 function complete(state: CharacterState, answers: Partial<Answers> = {}) {
-  return completeOrigin(state, { type: 'completeOrigin', ...nothingChosen, ...answers })
+  return completeOrigin(state, { type: 'completeOrigin', ...nothingChosen, ...answers }, [
+    toughness,
+  ])
 }
 
 describe('originCompletionNeeded', () => {
@@ -104,8 +120,15 @@ describe('completeOrigin', () => {
     } satisfies Partial<Answers>
     const perk = { id: crypto.randomUUID(), name: 'Toughness', notes: '+1 physical DR' }
 
-    expect(complete(survivor, oneTrait)).toEqual({ ok: false, error: 'Add your extra perk' })
-    const result = complete(survivor, { ...oneTrait, extraPerk: perk })
+    expect(complete(survivor, oneTrait)).toEqual({ ok: false, error: 'Choose your extra perk' })
+    expect(complete(survivor, { ...oneTrait, extraPerk: perk })).toEqual({
+      ok: false,
+      error: 'Toughness requires AGI 6',
+    })
+
+    // Gifted's bonus counts towards the perk.
+    const gifted = [{ id: 'gifted' as const, attributes: ['AGI' as const, 'PER' as const] }]
+    const result = complete(survivor, { traitChoices: gifted, extraPerk: perk })
     expect(result.ok && result.state.sheet.perks).toEqual([{ ...perk, rank: 1, levelTaken: 1 }])
   })
 

@@ -8,16 +8,18 @@ import {
 } from '@/domain/rules/character-creation'
 import { SKILLS, getOrigin } from '@/domain/rules/reference-data'
 import { characterTraits, traitEffects } from '@/domain/rules/traits'
+import type { PerkTemplate } from '@/domain/schema/catalog.schema'
 import { DerivedStatsGrid, SpecialGrid } from './stat-grids'
 
 type ReviewStepProps = {
   draft: CreationDraft
+  perkList: PerkTemplate[]
   onGoTo: (step: number) => void
 }
 
-export function ReviewStep({ draft, onGoTo }: ReviewStepProps) {
+export function ReviewStep({ draft, perkList, onGoTo }: ReviewStepProps) {
   const { name, origin, sheet } = draft
-  const problem = validateCreation(draft)
+  const problem = validateCreation(draft, perkList)
   const skillsWithRanks = SKILLS.filter((skill) => sheet.skills[skill.name] > 0)
   const traits = isOriginId(origin) ? characterTraits(origin, sheet) : []
 

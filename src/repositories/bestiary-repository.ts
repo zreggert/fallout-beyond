@@ -8,9 +8,10 @@ import type {
   BestiaryRow,
 } from '@/repositories/_types/bestiary-repository.types'
 
-// The sharer's display name comes along, for the bestiary to show who shared it.
+// The sharer's display name comes along, for the bestiary to show who shared it,
+// and the number of GMs who've copied it.
 const BESTIARY_COLUMNS =
-  'id, shared_by, data, created_at, updated_at, sharer:profiles (display_name)'
+  'id, shared_by, data, created_at, updated_at, sharer:profiles (display_name), copies:bestiary_copies (count)'
 
 // Postgres's error code for "this would break a unique constraint". For the
 // bestiary, that means an entry of that kind already has the name.
@@ -29,6 +30,8 @@ function toBestiaryEntry(row: BestiaryRow): BestiaryEntry {
     id: row.id,
     sharedBy: row.shared_by,
     sharerName: row.sharer?.display_name ?? null,
+    // The count comes back as a list with one row.
+    copyCount: row.copies[0]?.count ?? 0,
     statBlock: statBlock.data,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -126,6 +129,23 @@ export async function updateBestiaryEntry(
   }
 
   return data ? { ok: true, entry: toBestiaryEntry(data) } : { ok: false, reason: 'not-yours' }
+}
+
+// Notes that this GM copied the entry. A GM who has copied it before is already
+// counted, so that's not an error. The policy refuses a GM's own entry, so the
+// service only calls this for someone else's.
+export async function insertBestiaryCopy(
+  supabase: AppSupabaseClient,
+  entryId: string,
+): Promise<void> {
+  const { error } = await supabase.from('bestiary_copies').insert({ entry_id: entryId })
+
+  if (error?.code === UNIQUE_VIOLATION) return
+  if (error) {
+    throw new Error(`Could not count the copy of bestiary entry ${entryId}: ${error.message}`, {
+      cause: error,
+    })
+  }
 }
 
 // Returns false if nothing was deleted: it doesn't exist or this user didn't share it.

@@ -8,15 +8,18 @@ import type { BestiarySummary } from './_utils/bestiary-search'
 // Every NPC any GM has shared. A GM copies one into their own NPCs to use it.
 export default async function BestiaryPage() {
   const entries = await listBestiary()
-  const summaries: BestiarySummary[] = entries.map(({ id, statBlock, sharerName, mine }) => ({
-    id,
-    name: statBlock.name,
-    kind: statBlock.kind,
-    typeLine: npcTypeLine(statBlock),
-    keywords: statBlock.keywords,
-    sharerName,
-    mine,
-  }))
+  const summaries: BestiarySummary[] = entries.map(
+    ({ id, statBlock, sharerName, mine, copyCount }) => ({
+      id,
+      name: statBlock.name,
+      kind: statBlock.kind,
+      typeLine: npcTypeLine(statBlock),
+      keywords: statBlock.keywords,
+      sharerName,
+      mine,
+      copyCount,
+    }),
+  )
 
   return (
     <main className="flex-1 p-6">

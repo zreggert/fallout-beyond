@@ -41,6 +41,31 @@ describe('buildCatalog', () => {
   })
 })
 
+describe('buildCatalog with perks', () => {
+  const perk = {
+    name: 'Test Lifter',
+    maxRank: 2,
+    requirements: {
+      special: { STR: 7 },
+      level: 2,
+      levelIncrease: 5,
+      notRobot: false,
+      cannotHave: [],
+      other: '',
+    },
+  }
+
+  it('reads perks, and leaves out one with an attribute that does not exist', () => {
+    const badRequirements = { ...perk.requirements, special: { STRENGTH: 7 } }
+    const catalog = buildCatalog([
+      { kind: 'perks', data: perk },
+      { kind: 'perks', data: { ...perk, requirements: badRequirements } },
+    ])
+
+    expect(catalog.perks).toEqual([perk])
+  })
+})
+
 describe('toSharedEntry', () => {
   it('drops the sheet id from a weapon', () => {
     const entry = toSharedEntry({
