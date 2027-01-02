@@ -19,12 +19,15 @@ type PerkFieldsProps = {
 export function PerkFields({ label = 'Perk', value, onChange, perkList, taker }: PerkFieldsProps) {
   const options = availablePerks(perkList, taker).map((perk) => perk.name)
   const chosen = findTemplate(perkList, value.name, (perk) => perk.name)
+  // Perks typed before the list existed may have different capitals, so use the
+  // list's spelling when there's a match.
+  const selected = chosen?.name ?? value.name
   const requirements = chosen ? requirementsText(chosen, taker) : ''
 
   // A perk can stop being available after it's chosen, say by going back and
   // lowering an attribute. It stays visible so the player can see what to change.
-  const unavailable = value.name !== '' && !options.includes(value.name)
-  if (unavailable) options.unshift(value.name)
+  const unavailable = selected !== '' && !options.includes(selected)
+  if (unavailable) options.unshift(selected)
 
   return (
     <div className="space-y-3">
@@ -33,11 +36,11 @@ export function PerkFields({ label = 'Perk', value, onChange, perkList, taker }:
       )}
       <SelectField
         label={label}
-        value={value.name}
+        value={selected}
         onChange={(name) => onChange({ ...value, name })}
         options={options}
         emptyLabel="Choose a perk"
-        labels={unavailable ? { [value.name]: `${value.name} (not available)` } : undefined}
+        labels={unavailable ? { [selected]: `${selected} (not available)` } : undefined}
       />
       {requirements !== '' && <p className="text-xs text-zinc-400">Requires: {requirements}</p>}
       <TextAreaField
